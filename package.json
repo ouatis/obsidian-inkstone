@@ -1,0 +1,22 @@
+{
+  "name": "obsidian-inkstone",
+  "version": "0.5.1",
+  "description": "CJK-aware Markdown formatting and writing input for Obsidian.",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs production",
+    "test": "node --test test/engine.test.mjs",
+    "install:vault": "node scripts/install-vault.mjs",
+    "verify": "npm test && npm run build"
+  },
+  "author": "Chief",
+  "license": "MIT",
+  "devDependencies": {
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.38.6",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.14.4"
+  }
+}

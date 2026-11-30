@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  splitFrontmatter,
+  joinFrontmatter,
+  normalizeInlineLine,
+  formatBody,
+  formatTables,
+  formatFootnotes,
+  mergeDuplicateFootnoteDefinitions,
+  fixLazyFootnoteDefinitions,
+  removeOrphanedFootnoteDefinitions,
+  footnoteAfterPunctuation,
+} from '../src/engine.js';
+import { computeTypingEdit, needDigitLetterSpace } from '../src/typing.js';
+
+test('CJK spacing and punctuation cleanup preserve inline code and links', () => {
+  const input = '中文English混排 ， 语 义 `code_here` 和 [[中文 笔记]] ... 。。。';
+  const out = normalizeInlineLine(input);
+  assert.equal(out, '中文 English 混排，语义 `code_here` 和 [[中文 笔记]] … 。');
+});
+
+test('formatBody handles headings, lists, fences, and trailing spaces', () => {
+  const input = '  ##   hello world   \n* item 1\n\n* item 2\n*\n```\nkeep_underscore\n```\n';
+  const out = formatBody(input);
+  assert.equal(out, '## Hello World\n\n- item 1\n- item 2\n\n```\nkeep_underscore\n```\n');
+});
+
+test('formatTables aligns CJK double-width columns', () => {
+  const input = '| 名称 | 值 |\n| --- | ---: |\n| 中文 | 42 |';
+  const out = formatTables(input);
+  assert.equal(out, '| 名称 |  值 |\n| :--- | ---: |\n| 中文 |   42 |'.replace(':---', '---'));
+});
+
+test('formatFootnotes renumbers and moves definitions to bottom', () => {
+  const input = '正文[^b]和[^a]。\n[^a]: 第一条\n[^b]: 第二条\n';
+  const out = formatFootnotes(input);
+  assert.equal(out, '正文[^1]和[^2]。\n\n[^1]: 第二条\n[^2]: 第一条\n');
+});
+
+test('footnote maintenance helpers handle duplicates, lazy colons, orphans, and punctuation', () => {
+  assert.equal(fixLazyFootnoteDefinitions('[^1]:no space\n'), '[^1]: no space\n');
+  assert.equal(removeOrphanedFootnoteDefinitions('正文[^1]。\n\n[^1]: a\n[^2]: b\n'), '正文[^1]。\n\n[^1]: a\n');
+  assert.equal(mergeDuplicateFootnoteDefinitions('正文[^1]。\n\n[^1]: a\n[^1]: b\n'), '正文[^1]。\n\n[^1]: a / b\n');
+  assert.equal(footnoteAfterPunctuation('句子[^1]。'), '句子。[^1]');
+});
+
+test('splitFrontmatter and joinFrontmatter round-trip cleanly', () => {
+  const doc = '---\ntitle: 测试\n---\n\n正文\n';
+  const parsed = splitFrontmatter(doc);
+  assert.equal(parsed.hasYaml, true);
+  assert.equal(parsed.yaml, 'title: 测试');
+  assert.equal(joinFrontmatter(parsed.yaml, parsed.body, parsed.leadingBlankAfterYaml), doc);
+});
+
+test('typing helpers handle CJK punctuation, autopair, and digit-letter exceptions', () => {
+  const settings = { easyTypingAutopair: true, easyTypingPunctuation: true };
+  assert.deepEqual(computeTypingEdit('中文', '', ',', settings), { deleteBefore: 0, deleteAfter: 0, insert: '，', cursor: 1 });
+  assert.deepEqual(computeTypingEdit('中文', '', '(', settings), { deleteBefore: 0, deleteAfter: 0, insert: '（）', cursor: 1 });
+  assert.equal(needDigitLetterSpace('第3', '章', ''), false);
+  assert.equal(needDigitLetterSpace('python', '3', 'n8n, python3'), false);
+  assert.equal(needDigitLetterSpace('test', '1', 'n8n, python3'), true);
+});

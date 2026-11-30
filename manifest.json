@@ -1,0 +1,9 @@
+{
+  "id": "inkstone",
+  "name": "Inkstone",
+  "version": "0.5.1",
+  "minAppVersion": "1.5.0",
+  "description": "Inkstone: CJK-aware Markdown formatting and writing input for Obsidian — spacing, punctuation, headings, lists, tables, footnotes, frontmatter, and common input/structure actions.",
+  "author": "Chief",
+  "isDesktopOnly": false
+}
