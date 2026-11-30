@@ -5,6 +5,7 @@ import {
   joinFrontmatter,
   normalizeInlineLine,
   formatBody,
+  formatDocument,
   formatTables,
   formatFootnotes,
   mergeDuplicateFootnoteDefinitions,
@@ -17,19 +18,27 @@ import { computeTypingEdit, needDigitLetterSpace } from '../src/typing.js';
 test('CJK spacing and punctuation cleanup preserve inline code and links', () => {
   const input = '中文English混排 ， 语 义 `code_here` 和 [[中文 笔记]] ... 。。。';
   const out = normalizeInlineLine(input);
-  assert.equal(out, '中文 English 混排，语义 `code_here` 和 [[中文 笔记]] … 。');
+  assert.equal(out, '中文 English 混排，语义 `code_here` 和 [[中文 笔记]] …。');
 });
 
-test('formatBody handles headings, lists, fences, and trailing spaces', () => {
+test('formatBody handles headings, lists, fences, and trailing spaces without forcing Title Case by default', () => {
   const input = '  ##   hello world   \n* item 1\n\n* item 2\n*\n```\nkeep_underscore\n```\n';
-  const out = formatBody(input);
-  assert.equal(out, '## Hello World\n\n- item 1\n- item 2\n\n```\nkeep_underscore\n```\n');
+  assert.equal(formatBody(input), '## hello world\n\n- item 1\n- item 2\n\n```\nkeep_underscore\n```\n');
+  assert.equal(
+    formatBody(input, { capitalizeHeadings: true }),
+    '## Hello World\n\n- item 1\n- item 2\n\n```\nkeep_underscore\n```\n',
+  );
+});
+
+test('formatDocument leaves frontmatter untouched when yamlFormatter is omitted', () => {
+  const doc = '---\nz_key: 1\na_key: 2\n---\n\n中文English\n';
+  assert.equal(formatDocument(doc, {}), '---\nz_key: 1\na_key: 2\n---\n\n中文 English\n');
 });
 
 test('formatTables aligns CJK double-width columns', () => {
   const input = '| 名称 | 值 |\n| --- | ---: |\n| 中文 | 42 |';
   const out = formatTables(input);
-  assert.equal(out, '| 名称 |  值 |\n| :--- | ---: |\n| 中文 |   42 |'.replace(':---', '---'));
+  assert.equal(out, '| 名称 |   值 |\n| ---- | ---: |\n| 中文 |   42 |');
 });
 
 test('formatFootnotes renumbers and moves definitions to bottom', () => {
@@ -54,9 +63,8 @@ test('splitFrontmatter and joinFrontmatter round-trip cleanly', () => {
 });
 
 test('typing helpers handle CJK punctuation, autopair, and digit-letter exceptions', () => {
-  const settings = { easyTypingAutopair: true, easyTypingPunctuation: true };
-  assert.deepEqual(computeTypingEdit('中文', '', ',', settings), { deleteBefore: 0, deleteAfter: 0, insert: '，', cursor: 1 });
-  assert.deepEqual(computeTypingEdit('中文', '', '(', settings), { deleteBefore: 0, deleteAfter: 0, insert: '（）', cursor: 1 });
+  assert.deepEqual(computeTypingEdit('中文', '', ','), { deleteBefore: 0, deleteAfter: 0, insert: '，', cursor: 1 });
+  assert.deepEqual(computeTypingEdit('中文', '', '('), { deleteBefore: 0, deleteAfter: 0, insert: '（）', cursor: 1 });
   assert.equal(needDigitLetterSpace('第3', '章', ''), false);
   assert.equal(needDigitLetterSpace('python', '3', 'n8n, python3'), false);
   assert.equal(needDigitLetterSpace('test', '1', 'n8n, python3'), true);

@@ -1,17 +1,5 @@
-/* Inkstone: no visual styling is required yet. */
 .inkstone-setting-note {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
+  margin-bottom: 16px;
 }
-
-.inkstone-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--background-modifier-border); margin-bottom: 12px; }
-.inkstone-tab { background: none; box-shadow: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 12px; color: var(--text-muted); cursor: pointer; }
-.inkstone-tab:hover { color: var(--text-normal); }
-.inkstone-tab.is-active { color: var(--text-accent); border-bottom-color: var(--interactive-accent); font-weight: 600; }
-
-/* Table header sorting (ported from Sortable) */
-body:not(.inkstone-no-sort) .markdown-reading-view th,
-body:not(.inkstone-no-sort) .table-view-table > thead > tr > th { cursor: pointer; }
-th[inkstone-sort]::after { margin-left: 4px; color: var(--text-muted); font-size: 0.8em; }
-th[inkstone-sort="asc"]::after { content: "▲"; }
-th[inkstone-sort="desc"]::after { content: "▼"; }

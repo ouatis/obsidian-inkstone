@@ -398,7 +398,7 @@ function formatBody(body, opts = {}) {
   if (opts.headingsStartLine !== false) {
     lines = stripHeadingIndent(lines);
   }
-  if (opts.capitalizeHeadings !== false) {
+  if (opts.capitalizeHeadings === true) {
     lines = capitalizeHeadingLines(lines, opts);
   }
   if (opts.listMarkers !== false) {

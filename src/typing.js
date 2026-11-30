@@ -36,14 +36,16 @@ export function insideCode(previousLines, before) {
 }
 
 // Returns { deleteBefore, deleteAfter, insert, cursor } relative to the caret, or null.
-export function computeTypingEdit(before, after, key, settings) {
+export function computeTypingEdit(before, after, key, settings = {}) {
+  const autopair = settings.easyTypingAutopair !== false;
+  const punctuation = settings.easyTypingPunctuation !== false;
   const prev = before.slice(-1);
   let k = key;
-  if (settings.easyTypingPunctuation && isCjk(prev) && FULLWIDTH[key]) k = FULLWIDTH[key];
-  if (settings.easyTypingAutopair && CLOSERS.has(k) && after.startsWith(k)) {
+  if (punctuation && isCjk(prev) && FULLWIDTH[key]) k = FULLWIDTH[key];
+  if (autopair && CLOSERS.has(k) && after.startsWith(k)) {
     return { deleteBefore: 0, deleteAfter: 1, insert: k, cursor: 1 };
   }
-  if (settings.easyTypingAutopair && PAIRS[k]) {
+  if (autopair && PAIRS[k]) {
     return { deleteBefore: 0, deleteAfter: 0, insert: k + PAIRS[k], cursor: 1 };
   }
   if (k !== key) return { deleteBefore: 0, deleteAfter: 0, insert: k, cursor: 1 };

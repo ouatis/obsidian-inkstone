@@ -40,19 +40,52 @@ export default class InkstonePlugin extends Plugin {
   async onload() {
     await this.loadSettings();
     this.addSettingTab(new InkstoneSettingTab(this.app, this));
-    this._sortStates = new WeakMap();
-    this.syncTableSortClass();
-    if (typeof window !== 'undefined') {
-      this.registerDomEvent(window, 'click', (ev) => {
-        if (this.settings.tableSort) this.onTableHeadClick(ev);
-      });
-    }
     this.addRibbonIcon('type', 'Inkstone: 格式化当前笔记', () => this.runFormat());
 
     this.addCommand({
       id: 'format-document',
       name: '格式化当前笔记',
       editorCallback: (editor) => this.runFormat(editor),
+    });
+    this.addCommand({
+      id: 'format-selection',
+      name: '格式化选中文本',
+      editorCallback: (editor) => this.formatSelection(editor),
+    });
+    this.addCommand({
+      id: 'format-tables',
+      name: '格式化当前笔记的表格',
+      editorCallback: (editor) => this.formatTables(editor),
+    });
+    this.addCommand({
+      id: 'format-folder',
+      name: '格式化当前文件夹',
+      callback: () => this.formatFolder(),
+    });
+    this.addCommand({
+      id: 'format-vault',
+      name: '格式化全库 Markdown',
+      callback: () => this.formatVault(),
+    });
+    this.addCommand({
+      id: 'sort-yaml-keys',
+      name: '整理 Frontmatter',
+      editorCallback: (editor) => this.transformYaml(editor),
+    });
+    this.addCommand({
+      id: 'toggle-ignore-file',
+      name: '忽略/取消忽略当前文件',
+      callback: () => this.toggleIgnore('file'),
+    });
+    this.addCommand({
+      id: 'toggle-ignore-folder',
+      name: '忽略/取消忽略当前文件夹',
+      callback: () => this.toggleIgnore('folder'),
+    });
+    this.addCommand({
+      id: 'paste-plain-text',
+      name: '粘贴为纯文本',
+      editorCallback: (editor) => this.pastePlainText(editor),
     });
     this.addCommand({
       id: 'shift-heading-up',
@@ -65,201 +98,52 @@ export default class InkstonePlugin extends Plugin {
       editorCallback: (editor) => this.shiftHeading(editor, -1),
     });
     this.addCommand({
-      id: 'format-tables',
-      name: '格式化当前笔记的表格',
-      editorCallback: (editor) => this.formatTables(editor),
+      id: 'list-move-up',
+      name: '列表：当前项上移',
+      editorCallback: (editor) => this.moveListItem(editor, -1),
     });
     this.addCommand({
-      id: 'insert-footnote',
-      name: '插入脚注',
-      editorCallback: (editor) => this.insertFootnote(editor),
+      id: 'list-move-down',
+      name: '列表：当前项下移',
+      editorCallback: (editor) => this.moveListItem(editor, 1),
+    });
+    this.addCommand({
+      id: 'footnote-navigate',
+      name: '插入脚注 / 在引用与定义间跳转',
+      editorCallback: (editor) => this.footnoteNavigate(editor),
     });
     this.addCommand({
       id: 'renumber-footnotes',
-      name: '重排脚注编号并移到底部',
-      editorCallback: (editor) => this.transformBody(editor, (body) => F.formatFootnotes(body, this.settings)),
+      name: '整理并重排脚注',
+      editorCallback: (editor) => this.transformBody(editor, (body) => {
+        const fixed = F.fixLazyFootnoteDefinitions(body);
+        const merged = F.mergeDuplicateFootnoteDefinitions(fixed);
+        return F.formatFootnotes(merged, { renumberFootnotes: true });
+      }),
     });
     this.addCommand({
-      id: 'move-footnotes-to-bottom',
-      name: '把脚注定义移到底部（不改编号）',
-      editorCallback: (editor) => this.transformBody(editor, (body) => F.formatFootnotes(body, { ...this.settings, renumberFootnotes: false })),
+      id: 'lint-footnotes',
+      name: '检查脚注问题',
+      editorCallback: (editor) => this.lintFootnotes(editor),
     });
-    this.addCommand({
-      id: 'sort-yaml-keys',
-      name: '排序 frontmatter 键',
-      editorCallback: (editor) => this.transformYaml(editor),
-    });
-    this.addCommand({
-      id: 'format-vault',
-      name: '格式化全库 Markdown',
-      callback: () => this.formatVault(),
-    });
-    this.addCommand({
-      id: 'format-folder',
-      name: '格式化当前文件夹',
-      callback: () => this.formatFolder(),
-    });
-    this.addCommand({
-      id: 'paste-plain-text',
-      name: '粘贴为纯文本',
-      editorCallback: (editor) => this.pastePlainText(editor),
-    });
-    this.addCommand({
-      id: 'toggle-ignore-file',
-      name: '忽略/取消忽略当前文件',
-      callback: () => this.toggleIgnore('file'),
-    });
-    this.addCommand({
-      id: 'toggle-ignore-folder',
-      name: '忽略/取消忽略当前文件夹',
-      callback: () => this.toggleIgnore('folder'),
-    });
-
-    // Batch 3: Easy Typing subset
-    this.addCommand({
-      id: 'format-selection',
-      name: '格式化选中文本',
-      editorCallback: (editor) => this.formatSelection(editor),
-    });
-    this.addCommand({
-      id: 'wrap-selection',
-      name: '用成对符号包裹选区',
-      editorCallback: (editor) => this.wrapSelection(editor),
-    });
-
-    // Batch 3: Advanced Tables subset
-    const tableCommands = [
-      ['table-format-all', '格式化全篇表格', (editor) => this.formatTables(editor)],
-      ['table-next-cell', '表格：下一格', (editor) => this.moveTableCell(editor, 1, 0)],
-      ['table-previous-cell', '表格：上一格', (editor) => this.moveTableCell(editor, -1, 0)],
-      ['table-next-row', '表格：下一行同列', (editor) => this.moveTableCell(editor, 0, 1)],
-      ['table-insert-row', '表格：在下方插入行', (editor) => this.tableInsertRow(editor)],
-      ['table-delete-row', '表格：删除当前行', (editor) => this.tableDeleteRow(editor)],
-      ['table-move-row-up', '表格：当前行上移', (editor) => this.tableMoveRow(editor, -1)],
-      ['table-move-row-down', '表格：当前行下移', (editor) => this.tableMoveRow(editor, 1)],
-      ['table-insert-column', '表格：在右侧插入列', (editor) => this.tableInsertColumn(editor)],
-      ['table-delete-column', '表格：删除当前列', (editor) => this.tableDeleteColumn(editor)],
-      ['table-move-column-left', '表格：当前列左移', (editor) => this.tableMoveColumn(editor, -1)],
-      ['table-move-column-right', '表格：当前列右移', (editor) => this.tableMoveColumn(editor, 1)],
-      ['table-sort-ascending', '表格：按当前列升序', (editor) => this.tableSort(editor, true)],
-      ['table-sort-descending', '表格：按当前列降序', (editor) => this.tableSort(editor, false)],
-      ['table-align-left', '表格：当前列左对齐', (editor) => this.tableAlign(editor, 'left')],
-      ['table-align-center', '表格：当前列居中', (editor) => this.tableAlign(editor, 'center')],
-      ['table-align-right', '表格：当前列右对齐', (editor) => this.tableAlign(editor, 'right')],
-    ];
-    for (const [id, name, callback] of tableCommands) {
-      this.addCommand({ id, name, editorCallback: callback });
-    }
-
-    // Batch 3: Outliner subset
-    this.addCommand({ id: 'list-indent', name: '列表：缩进当前项', editorCallback: (editor) => this.handleListTab(editor, false) });
-    this.addCommand({ id: 'list-outdent', name: '列表：减少缩进', editorCallback: (editor) => this.handleListTab(editor, true) });
-    this.addCommand({ id: 'list-move-up', name: '列表：当前项上移', editorCallback: (editor) => this.moveListItem(editor, -1) });
-    this.addCommand({ id: 'list-move-down', name: '列表：当前项下移', editorCallback: (editor) => this.moveListItem(editor, 1) });
-
-    // Batch 3: Heading Shifter subset
-    this.addCommand({ id: 'insert-heading-same', name: '在下方插入同级标题', editorCallback: (editor) => this.insertHeading(editor, 0) });
-    this.addCommand({ id: 'insert-heading-deeper', name: '在下方插入低一级标题', editorCallback: (editor) => this.insertHeading(editor, 1) });
-    this.addCommand({ id: 'insert-heading-higher', name: '在下方插入高一级标题', editorCallback: (editor) => this.insertHeading(editor, -1) });
-
-    // Batch 3: Footnote Shortcut subset
-    this.addCommand({ id: 'insert-named-footnote', name: '插入命名脚注', editorCallback: (editor) => this.insertNamedFootnote(editor) });
-    this.addCommand({ id: 'insert-inline-footnote', name: '插入行内脚注', editorCallback: (editor) => this.insertInlineFootnote(editor) });
-    this.addCommand({ id: 'merge-duplicate-footnotes', name: '合并重复脚注定义', editorCallback: (editor) => this.transformBody(editor, (body) => F.mergeDuplicateFootnoteDefinitions(body)) });
-    this.addCommand({ id: 'fix-lazy-footnotes', name: '补全脚注定义冒号后的空格', editorCallback: (editor) => this.transformBody(editor, (body) => F.fixLazyFootnoteDefinitions(body)) });
-    this.addCommand({ id: 'remove-orphan-footnotes', name: '删除无引用的脚注定义', editorCallback: (editor) => this.transformBody(editor, (body) => F.removeOrphanedFootnoteDefinitions(body)) });
-    this.addCommand({ id: 'apply-footnote-prefix', name: '给脚注编号加前缀', editorCallback: (editor) => this.transformBody(editor, (body) => F.applyFootnotePrefix(body, this.settings.footnotePrefix)) });
-    this.addCommand({ id: 'footnote-after-punctuation', name: '把脚注标记移到标点之后', editorCallback: (editor) => this.transformBody(editor, (body) => F.footnoteAfterPunctuation(body)) });
-    this.addCommand({ id: 'footnote-navigate', name: '插入编号脚注 / 在引用与定义间跳转', editorCallback: (editor) => this.footnoteNavigate(editor, false) });
-    this.addCommand({ id: 'footnote-navigate-named', name: '插入命名脚注 / 在引用与定义间跳转', editorCallback: (editor) => this.footnoteNavigate(editor, true) });
-    this.addCommand({ id: 'remove-orphan-footnote-refs', name: '删除没有定义的脚注引用', editorCallback: (editor) => this.transformBody(editor, (body) => this.removeOrphanRefs(body)) });
-    this.addCommand({ id: 'rename-footnote', name: '重命名当前脚注', editorCallback: (editor) => this.renameFootnote(editor) });
-    this.addCommand({ id: 'lint-footnotes', name: '检查脚注问题', editorCallback: (editor) => this.lintFootnotes(editor) });
-    this.addCommand({ id: 'paste-inline-footnote', name: '把剪贴板粘贴为行内脚注', editorCallback: (editor) => this.pasteInlineFootnote(editor) });
-    for (let level = 0; level <= 6; level += 1) {
-      this.addCommand({ id: `apply-heading${level}`, name: level ? `设为 H${level}` : '取消标题', editorCallback: (editor) => this.applyHeading(editor, level) });
-    }
 
     this.registerEditorExtension(this.buildEditorExtensions());
     this.registerEvent(this.app.workspace.on('editor-paste', (event, editor) => this.onPaste(event, editor)));
-    this.registerEvent(this.app.workspace.on('editor-change', (editor) => this.onEditorChange(editor)));
-  }
-
-  // Sortable port: ascending -> descending -> original order, reading view & Dataview tables only.
-  onTableHeadClick(evt) {
-    const el = evt.target;
-    if (!el || typeof el.closest !== 'function') return;
-    const dv = el.closest('.dataview');
-    if (!(dv instanceof HTMLTableElement) && !el.closest('.markdown-reading-view')) return;
-    const th = el.closest('thead th');
-    if (!th) return;
-    const table = th.closest('table');
-    const body = table && table.querySelector('tbody');
-    if (!body) return;
-    const heads = Array.from(th.parentNode.children);
-    const col = heads.indexOf(th);
-    let st = this._sortStates.get(table);
-    if (!st) { st = { col: null, order: 0, rows: Array.from(body.rows) }; this._sortStates.set(table, st); }
-    heads.forEach((h) => { if (h !== th) h.removeAttribute('inkstone-sort'); });
-    st.order = st.col === col ? (st.order + 1) % 3 : 1;
-    st.col = col;
-    const rows = [...st.rows];
-    if (st.order) {
-      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-      const ISO = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
-      const val = (row) => {
-        const t = ((row.cells[col] && row.cells[col].textContent) || '').trim();
-        if (ISO.test(t)) return [new Date(t).getTime(), 1];
-        const n = t === '' ? NaN : Number(t.replace(/,/g, ''));
-        return Number.isNaN(n) ? [t, 0] : [n, 1];
-      };
-      rows.sort((a, b) => {
-        let [va, ta] = val(a);
-        let [vb, tb] = val(b);
-        if (st.order === 2) [va, ta, vb, tb] = [vb, tb, va, ta];
-        if (ta && tb) return va === vb ? 0 : va < vb ? -1 : 1;
-        return collator.compare(String(va), String(vb));
-      });
-    }
-    rows.forEach((r) => body.appendChild(r));
-    if (st.order === 0) {
-      this._sortStates.delete(table);
-      th.removeAttribute('inkstone-sort');
-    } else th.setAttribute('inkstone-sort', st.order === 1 ? 'asc' : 'desc');
-  }
-
-  resetSortedTables() {
-    if (!this._sortStates || typeof document === 'undefined') return;
-    for (const table of Array.from(document.querySelectorAll('table'))) {
-      const st = this._sortStates.get(table);
-      const body = table.querySelector('tbody');
-      if (st && body) st.rows.forEach((r) => body.appendChild(r));
-      table.querySelectorAll('th[inkstone-sort]').forEach((h) => h.removeAttribute('inkstone-sort'));
-    }
-    this._sortStates = new WeakMap();
-  }
-
-  syncTableSortClass() {
-    if (typeof document !== 'undefined' && document.body) {
-      document.body.classList.toggle('inkstone-no-sort', !this.settings.tableSort);
-    }
-  }
-
-  onunload() {
-    this.resetSortedTables();
-    if (typeof document !== 'undefined' && document.body) {
-      document.body.classList.remove('inkstone-no-sort');
-    }
-    if (this._typeTimer) clearTimeout(this._typeTimer);
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const saved = (await this.loadData()) || {};
+    const next = { ...DEFAULT_SETTINGS };
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (saved[key] !== undefined) next[key] = saved[key];
+    }
+    if (saved.typingHelper === undefined && saved.easyTyping === false) {
+      next.typingHelper = false;
+    }
+    this.settings = next;
   }
 
   async saveSettings() {
-    this.syncTableSortClass();
-    if (!this.settings.tableSort) this.resetSortedTables();
     await this.saveData(this.settings);
   }
 
@@ -293,10 +177,20 @@ export default class InkstonePlugin extends Plugin {
     return true;
   }
 
+  formatOptions() {
+    return {
+      capitalizeHeadings: Boolean(this.settings.capitalizeHeadings),
+      maxTableWidth: Number(this.settings.maxTableWidth) || 40,
+    };
+  }
+
   // file: the TFile being formatted; undefined means the active file.
   formatText(text, file) {
     const h1 = (F.splitFrontmatter(text).body.match(/^# +(.+?)\s*#*\s*$/m) || [])[1];
-    return F.formatDocument(text, this.settings, (yaml) => this.formatYaml(yaml, file, h1));
+    const yamlFormatter = this.settings.formatFrontmatter
+      ? (yaml) => this.formatYaml(yaml, file, h1)
+      : null;
+    return F.formatDocument(text, this.formatOptions(), yamlFormatter);
   }
 
   formatYaml(yamlText, file, h1) {
@@ -308,14 +202,7 @@ export default class InkstonePlugin extends Plugin {
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return yamlText;
 
-    if (this.settings.yamlRemoveKeysEnabled) {
-      const keys = String(this.settings.yamlRemoveKeys ?? '')
-        .split(/[,，\n]/)
-        .map((key) => key.trim().replace(/:$/, ''))
-        .filter(Boolean);
-      for (const key of keys) delete data[key];
-    }
-    if (this.settings.yamlFormatTags && data.tags !== undefined) {
+    if (data.tags !== undefined) {
       const clean = (tag) => String(tag).trim().replace(/^#+/, '');
       if (Array.isArray(data.tags)) {
         data.tags = [...new Set(data.tags.map(clean).filter(Boolean))];
@@ -323,19 +210,16 @@ export default class InkstonePlugin extends Plugin {
         data.tags = [...new Set(data.tags.split(/[,，\s]+/).map(clean).filter(Boolean))];
       }
     }
-    if (this.settings.yamlTitle) {
-      const target = file === undefined ? this.activeFile() : file;
-      const title = h1 ? h1.trim() : target && target.basename;
-      if (title && data.title === undefined) data.title = title;
-    }
-    if (this.settings.yamlSortKeys) data = sortDeep(data);
+    const target = file === undefined ? this.activeFile() : file;
+    const title = h1 ? h1.trim() : target && target.basename;
+    if (title && data.title === undefined) data.title = title;
+
+    data = sortDeep(data);
     // Only tags: aliases and other lists can carry meaningful order.
-    if (this.settings.yamlSortArrays && Array.isArray(data.tags)) data.tags = [...data.tags].sort();
+    if (Array.isArray(data.tags)) data.tags = [...data.tags].sort();
 
     try {
-      let out = stringifyYaml(data).trimEnd();
-      if (this.settings.yamlCompact) out = out.replace(/\n{2,}/g, '\n');
-      return out;
+      return stringifyYaml(data).trimEnd().replace(/\n{2,}/g, '\n');
     } catch (error) {
       return yamlText;
     }
@@ -353,6 +237,17 @@ export default class InkstonePlugin extends Plugin {
       return;
     }
     new Notice('Inkstone: 已格式化');
+  }
+
+  formatSelection(editor) {
+    if (!editor) return;
+    const selection = typeof editor.getSelection === 'function' ? editor.getSelection() : '';
+    if (!selection) {
+      this.runFormat(editor);
+      return;
+    }
+    if (typeof editor.replaceSelection !== 'function') return;
+    editor.replaceSelection(this.formatText(selection));
   }
 
   showConfirm(title, message, onConfirm) {
@@ -418,7 +313,6 @@ export default class InkstonePlugin extends Plugin {
       for (const file of files) {
         try {
           let didChange = false;
-          // vault.process reads and writes atomically, so sync or other plugins cannot interleave.
           await this.app.vault.process(file, (before) => {
             const after = this.formatText(before, file);
             didChange = after !== before;
@@ -471,8 +365,8 @@ export default class InkstonePlugin extends Plugin {
   transformBody(editor, transform) {
     if (!editor) return false;
     const text = editor.getValue();
-    const { yaml, body } = F.splitFrontmatter(text);
-    const changed = this.applyText(editor, text, F.joinFrontmatter(yaml, transform(body)));
+    const { yaml, body, leadingBlankAfterYaml } = F.splitFrontmatter(text);
+    const changed = this.applyText(editor, text, F.joinFrontmatter(yaml, transform(body), leadingBlankAfterYaml));
     if (!changed) new Notice('Inkstone: 无需修改');
     return changed;
   }
@@ -480,12 +374,14 @@ export default class InkstonePlugin extends Plugin {
   transformYaml(editor) {
     if (!editor) return;
     const text = editor.getValue();
-    const { yaml, body, hasYaml } = F.splitFrontmatter(text);
+    const { yaml, body, hasYaml, leadingBlankAfterYaml } = F.splitFrontmatter(text);
     if (!hasYaml) {
       new Notice('Inkstone: 当前笔记没有 frontmatter');
       return;
     }
-    if (!this.applyText(editor, text, F.joinFrontmatter(this.formatYaml(yaml, undefined, (body.match(/^# +(.+?)\s*#*\s*$/m) || [])[1]), body))) new Notice('Inkstone: 无需修改');
+    const h1 = (body.match(/^# +(.+?)\s*#*\s*$/m) || [])[1];
+    const next = F.joinFrontmatter(this.formatYaml(yaml, undefined, h1), body, leadingBlankAfterYaml);
+    if (!this.applyText(editor, text, next)) new Notice('Inkstone: 无需修改');
   }
 
   shiftHeading(editor, delta) {
@@ -504,7 +400,9 @@ export default class InkstonePlugin extends Plugin {
   formatTables(editor) {
     if (!editor) return;
     const before = editor.getValue();
-    if (!this.applyText(editor, before, F.formatTables(before, this.settings))) new Notice('Inkstone: 表格无需修改');
+    if (!this.applyText(editor, before, F.formatTables(before, this.formatOptions()))) {
+      new Notice('Inkstone: 表格无需修改');
+    }
   }
 
   insertFootnote(editor) {
@@ -540,30 +438,29 @@ export default class InkstonePlugin extends Plugin {
     const keys = keymap.of([
       {
         key: 'Tab',
-        run: run((editor) => (this.settings.betterCodeEdit && this.handleCodeTab(editor))
-          || (this.settings.tableTab && this.handleTableTab(editor, false))
-          || (this.settings.listTab && this.handleListTab(editor, false))
-          || (this.settings.easyTyping && this.handleTabout(editor))),
+        run: run((editor) => (this.settings.typingHelper && this.handleCodeTab(editor))
+          || this.handleTableTab(editor, false)
+          || this.handleListTab(editor, false)
+          || (this.settings.typingHelper && this.handleTabout(editor))),
       },
       {
         key: 'Shift-Tab',
-        run: run((editor) => (this.settings.tableTab && this.handleTableTab(editor, true))
-          || (this.settings.listTab && this.handleListTab(editor, true))),
+        run: run((editor) => this.handleTableTab(editor, true) || this.handleListTab(editor, true)),
       },
-      { key: 'ArrowLeft', run: run((editor) => this.settings.listStickCursor && this.stickCursor(editor, 'left')) },
-      { key: 'Home', run: run((editor) => this.settings.listStickCursor && this.stickCursor(editor, 'home')) },
       {
         key: 'Mod-a',
-        run: run((editor) => (this.settings.betterCodeEdit && this.selectInlineCode(editor))
-          || (this.settings.listSelectAll && this.selectListItem(editor))),
+        run: run((editor) => this.settings.typingHelper && this.selectInlineCode(editor)),
       },
       {
         key: 'Enter',
-        run: run((editor) => (this.settings.betterCodeEdit && this.handleCodeEnter(editor))
-          || (this.settings.tableEnter && this.handleTableEnter(editor))
-          || (this.settings.listEnter && this.handleListEnter(editor))),
+        run: run((editor) => (this.settings.typingHelper && this.handleCodeEnter(editor))
+          || this.handleTableEnter(editor)
+          || this.handleListEnter(editor)),
       },
-      { key: 'Backspace', run: run((editor) => this.settings.betterBackspace && this.handleBackspace(editor)) },
+      {
+        key: 'Backspace',
+        run: run((editor) => this.settings.typingHelper && this.handleBackspace(editor)),
+      },
     ]);
     const ime = EditorView.domEventHandlers({
       compositionstart: (event, view) => {
@@ -576,7 +473,7 @@ export default class InkstonePlugin extends Plugin {
   }
 
   filterTyping(tr) {
-    if (!this.settings.easyTyping || !tr.docChanged) return tr;
+    if ((!this.settings.typingHelper && !this.settings.digitLetterSpace) || !tr.docChanged) return tr;
     const isInput = tr.isUserEvent('input.type');
     const isDelete = tr.isUserEvent('delete.backward');
     if (!isInput && !isDelete) return tr;
@@ -588,7 +485,7 @@ export default class InkstonePlugin extends Plugin {
     const sel = state.selection.main;
 
     if (isDelete) {
-      if (text !== '' || toA - fromA !== 1 || !sel.empty) return tr;
+      if (!this.settings.typingHelper || text !== '' || toA - fromA !== 1 || !sel.empty) return tr;
       const close = PAIRS[state.sliceDoc(fromA, toA)];
       if (close && state.sliceDoc(toA, toA + close.length) === close) {
         return { changes: { from: fromA, to: toA + close.length }, selection: { anchor: fromA }, userEvent: 'delete.backward' };
@@ -598,7 +495,7 @@ export default class InkstonePlugin extends Plugin {
 
     const wrap = this._imeWrap;
     if (wrap && Date.now() - wrap.at > 10000) this._imeWrap = null;
-    if (wrap && this._imeWrap && fromA === wrap.from && this.settings.easyTypingAutopair) {
+    if (wrap && this._imeWrap && fromA === wrap.from && this.settings.typingHelper) {
       const close = [...text].length === 1 ? PAIRS[text] : null;
       if (close) {
         this._imeWrap = null;
@@ -609,7 +506,7 @@ export default class InkstonePlugin extends Plugin {
           userEvent: 'input.type',
         };
       }
-      if (fromA !== toA || text === '') return tr; // still composing over the selection
+      if (fromA !== toA || text === '') return tr;
       this._imeWrap = null;
     }
 
@@ -622,7 +519,7 @@ export default class InkstonePlugin extends Plugin {
     };
 
     if (!sel.empty && fromA === sel.from && toA === sel.to) {
-      const close = this.settings.easyTypingAutopair ? PAIRS[text] : null;
+      const close = this.settings.typingHelper ? PAIRS[text] : null;
       if (!close || inCode()) return tr;
       const inner = state.sliceDoc(sel.from, sel.to);
       const anchor = sel.from + text.length;
@@ -636,7 +533,9 @@ export default class InkstonePlugin extends Plugin {
 
     const ch = fromA - line.from;
     const beforeText = line.text.slice(0, ch);
-    let edit = computeTypingEdit(beforeText, line.text.slice(ch), text, this.settings);
+    let edit = this.settings.typingHelper
+      ? computeTypingEdit(beforeText, line.text.slice(ch), text)
+      : null;
     if (!edit && this.settings.digitLetterSpace
       && needDigitLetterSpace(beforeText, text, this.settings.spaceExceptions)) {
       edit = { deleteBefore: 0, deleteAfter: 0, insert: ' ' + text, cursor: 2 };
@@ -650,14 +549,12 @@ export default class InkstonePlugin extends Plugin {
     };
   }
 
-  // Fenced block containing the cursor line (not the fence lines themselves), or null.
   inFencedBody(editor, lineNo) {
     let open = false;
     for (let i = 0; i < lineNo; i += 1) if (/^\s*(```|~~~)/.test(editor.getLine(i))) open = !open;
     return open && !/^\s*(```|~~~)/.test(editor.getLine(lineNo) ?? '');
   }
 
-  // Content range [from, to) of the inline code span around ch on this line, or null.
   inlineCodeSpan(line, ch) {
     const re = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g;
     let m;
@@ -670,7 +567,6 @@ export default class InkstonePlugin extends Plugin {
     return null;
   }
 
-  // Easy Typing BetterCodeEdit: Tab indents inside fences, escapes inline code.
   handleCodeTab(editor) {
     if (typeof editor.somethingSelected === 'function' && editor.somethingSelected()) return false;
     const cursor = editor.getCursor();
@@ -688,7 +584,6 @@ export default class InkstonePlugin extends Plugin {
     return false;
   }
 
-  // Enter inside a fenced block keeps the current line's indentation.
   handleCodeEnter(editor) {
     if (typeof editor.somethingSelected === 'function' && editor.somethingSelected()) return false;
     const cursor = editor.getCursor();
@@ -699,7 +594,6 @@ export default class InkstonePlugin extends Plugin {
     return true;
   }
 
-  // First Mod-A inside inline code selects its content.
   selectInlineCode(editor) {
     if (typeof editor.setSelection !== 'function') return false;
     const cursor = editor.getCursor();
@@ -725,24 +619,18 @@ export default class InkstonePlugin extends Plugin {
   }
 
   onPaste(event, editor) {
-    if (event.defaultPrevented || !editor) return;
-    if (!this.settings.pasteEllipsis && !this.settings.smartPaste) return;
+    if (event.defaultPrevented || !editor || !this.settings.typingHelper) return;
     const clipboard = event.clipboardData;
     if (!clipboard || typeof clipboard.getData !== 'function') return;
     const original = clipboard.getData('text/plain');
-    if (!original) return;
-    if (this.cursorInCode(editor)) return;
-    let text = original;
-    if (this.settings.pasteEllipsis) {
-      text = text.replace(/\.{3,}/g, '…').replace(/。{2,}/g, '。').replace(/，{2,}/g, '，');
-    }
-    if (this.settings.smartPaste) text = this.smartPasteText(editor, text);
+    if (!original || this.cursorInCode(editor)) return;
+    let text = original.replace(/\.{3,}/g, '…').replace(/。{2,}/g, '。').replace(/，{2,}/g, '，');
+    text = this.smartPasteText(editor, text);
     if (text === original) return;
     event.preventDefault();
     editor.replaceSelection(text);
   }
 
-  // Easy Typing SmartPaste: multi-line paste at the end of a list / quote line keeps the structure.
   smartPasteText(editor, text) {
     if (!text.includes('\n')) return text;
     if (typeof editor.somethingSelected === 'function' && editor.somethingSelected()) return text;
@@ -776,7 +664,6 @@ export default class InkstonePlugin extends Plugin {
     }).join('\n');
   }
 
-  // Easy Typing BetterBackspace: on an empty list item / quote line, remove the marker first.
   handleBackspace(editor) {
     if (typeof editor.somethingSelected === 'function' && editor.somethingSelected()) return false;
     const cursor = editor.getCursor();
@@ -811,7 +698,6 @@ export default class InkstonePlugin extends Plugin {
       else clearLine();
       return true;
     }
-    // Renumber following ordered items of the same indent.
     const num = line.match(/^(\s*)(\d+)\.\s/);
     if (num) {
       let expected = Number(num[2]) + 1;
@@ -835,49 +721,11 @@ export default class InkstonePlugin extends Plugin {
     return insideCode(previous, (editor.getLine(cursor.line) ?? '').slice(0, cursor.ch));
   }
 
-  // Follows the vault's own indent settings (Editor → Indent using tabs / Tab size).
   indentUnit() {
     const vault = this.app && this.app.vault;
     const get = (key) => (vault && typeof vault.getConfig === 'function' ? vault.getConfig(key) : undefined);
     if (get('useTab') === true) return '\t';
     return ' '.repeat(Number(get('tabSize')) || 2);
-  }
-
-  listContentStart(line) {
-    const m = String(line ?? '').match(/^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/);
-    return m ? m[1].length : -1;
-  }
-
-  // Keep the caret out of the bullet / checkbox prefix (Outliner "stick cursor").
-  stickCursor(editor, mode) {
-    if (typeof editor.somethingSelected === 'function' && editor.somethingSelected()) return false;
-    const cursor = editor.getCursor();
-    const start = this.listContentStart(editor.getLine(cursor.line));
-    if (start < 0) return false;
-    if (mode === 'home' ? cursor.ch !== start : cursor.ch > start) {
-      if (mode === 'left' || cursor.ch < start) return false;
-      editor.setCursor({ line: cursor.line, ch: start });
-      return true;
-    }
-    if (mode === 'left' && cursor.ch === start && cursor.line > 0) {
-      editor.setCursor({ line: cursor.line - 1, ch: editor.getLine(cursor.line - 1).length });
-      return true;
-    }
-    return false;
-  }
-
-  // First Mod-A selects the list item's text; a second one falls through to select all.
-  selectListItem(editor) {
-    const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line);
-    const start = this.listContentStart(line);
-    if (start < 0 || typeof editor.setSelection !== 'function') return false;
-    const from = { line: cursor.line, ch: start };
-    const to = { line: cursor.line, ch: line.length };
-    const selected = typeof editor.getSelection === 'function' ? editor.getSelection() : '';
-    if (selected === line.slice(start) && selected) return false;
-    editor.setSelection(from, to);
-    return true;
   }
 
   handleListTab(editor, outdent) {
@@ -986,178 +834,6 @@ export default class InkstonePlugin extends Plugin {
     return true;
   }
 
-  // ---- Batch 3: Easy Typing subset -------------------------------------
-  formatSelection(editor) {
-    if (!editor) return;
-    const selection = typeof editor.getSelection === 'function' ? editor.getSelection() : '';
-    if (!selection) {
-      this.runFormat(editor);
-      return;
-    }
-    if (typeof editor.replaceSelection !== 'function') return;
-    editor.replaceSelection(this.formatText(selection));
-  }
-
-  wrapSelection(editor) {
-    if (!editor || typeof editor.getSelection !== 'function' || typeof editor.replaceSelection !== 'function') return;
-    const selection = editor.getSelection();
-    if (!selection) {
-      new Notice('Inkstone: 请先选中文本');
-      return;
-    }
-    editor.replaceSelection(`“${selection}”`);
-  }
-
-  // Editor-API twin of filterTyping, used by tests and commands.
-  handleEasyTypingChar(event, editor) {
-    const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line) ?? '';
-    const edit = computeTypingEdit(line.slice(0, cursor.ch), line.slice(cursor.ch), event.key, this.settings);
-    if (!edit || this.cursorInCode(editor)) return false;
-    const from = { line: cursor.line, ch: cursor.ch - edit.deleteBefore };
-    editor.replaceRange(edit.insert, from, { line: cursor.line, ch: cursor.ch + edit.deleteAfter });
-    editor.setCursor({ line: cursor.line, ch: from.ch + edit.cursor });
-    return true;
-  }
-
-  // ---- Batch 3: Advanced Tables subset ---------------------------------
-  tableBounds(lines, index) {
-    let start = index;
-    let end = index;
-    while (start > 0 && isTableLine(lines[start - 1])) start -= 1;
-    while (end < lines.length - 1 && isTableLine(lines[end + 1])) end += 1;
-    return { start, end };
-  }
-
-  cellIndexOf(line, ch) {
-    const pipes = F.pipePositions(line);
-    const index = pipes.filter((position) => position < ch).length - 1;
-    return Math.max(0, Math.min(index, Math.max(0, pipes.length - 2)));
-  }
-
-  withTableBlock(editor, transform) {
-    const cursor = editor.getCursor();
-    const lines = editor.getValue().split('\n');
-    if (!isTableLine(lines[cursor.line] ?? '')) {
-      new Notice('Inkstone: 光标不在表格内');
-      return false;
-    }
-    const { start, end } = this.tableBounds(lines, cursor.line);
-    const rows = lines.slice(start, end + 1).map((line) => F.parseTableRow(line));
-    const result = transform(rows, this.cellIndexOf(lines[cursor.line], cursor.ch), cursor.line - start);
-    if (!result) return false;
-    const rendered = F.formatTableBlock(result.rows.map((cells) => F.serializeTableRow(cells)), this.settings);
-    const next = [...lines.slice(0, start), ...rendered, ...lines.slice(end + 1)];
-    this.applyText(editor, editor.getValue(), next.join('\n'));
-    editor.setCursor({ line: start + (result.cursorRow ?? 0), ch: result.cursorCh ?? 2 });
-    return true;
-  }
-
-  moveTableCell(editor, columnDelta, rowDelta) {
-    const cursor = editor.getCursor();
-    const lines = editor.getValue().split('\n');
-    if (!isTableLine(lines[cursor.line] ?? '')) return false;
-    const { start, end } = this.tableBounds(lines, cursor.line);
-    const targetRow = cursor.line + rowDelta;
-    if (targetRow < start || targetRow > end) return false;
-    const targetLine = lines[targetRow];
-    const pipes = F.pipePositions(targetLine);
-    if (pipes.length < 2) return false;
-    const columnCount = pipes.length - 1;
-    const currentColumn = columnDelta === 0 ? this.cellIndexOf(lines[cursor.line], cursor.ch) : this.cellIndexOf(lines[cursor.line], cursor.ch) + columnDelta;
-    const targetColumn = Math.max(0, Math.min(currentColumn, columnCount - 1));
-    const pipe = pipes[targetColumn];
-    editor.setCursor({ line: targetRow, ch: cellStart(targetLine, pipe) });
-    return true;
-  }
-
-  tableInsertRow(editor) {
-    return this.withTableBlock(editor, (rows, column, row) => {
-      const width = Math.max(...rows.map((cells) => cells.length), 1);
-      const blank = Array.from({ length: width }, () => '');
-      const insertAt = Math.min(rows.length, row + 1);
-      rows.splice(insertAt, 0, blank);
-      return { rows, cursorRow: insertAt, cursorCh: 2 };
-    });
-  }
-
-  tableDeleteRow(editor) {
-    return this.withTableBlock(editor, (rows, column, row) => {
-      if (row <= 1) {
-        new Notice('Inkstone: 表头与分隔行不能删除');
-        return null;
-      }
-      if (rows.length <= 2) {
-        new Notice('Inkstone: 表格至少保留一行正文');
-        return null;
-      }
-      rows.splice(row, 1);
-      return { rows, cursorRow: Math.min(row, rows.length - 1), cursorCh: 2 };
-    });
-  }
-
-  tableMoveRow(editor, delta) {
-    return this.withTableBlock(editor, (rows, column, row) => {
-      if (row < 2) {
-        new Notice('Inkstone: 表头与分隔行不能移动');
-        return null;
-      }
-      const target = row + delta;
-      if (target < 2 || target >= rows.length) return null;
-      [rows[row], rows[target]] = [rows[target], rows[row]];
-      return { rows, cursorRow: target, cursorCh: 2 };
-    });
-  }
-
-  tableInsertColumn(editor) {
-    return this.withTableBlock(editor, (rows, column) => {
-      const at = column + 1;
-      for (const cells of rows) cells.splice(at, 0, cells === rows[1] ? '---' : '');
-      return { rows, cursorRow: 0, cursorCh: 2 };
-    });
-  }
-
-  tableDeleteColumn(editor) {
-    return this.withTableBlock(editor, (rows, column) => {
-      if (rows[0].length <= 1) {
-        new Notice('Inkstone: 表格至少保留一列');
-        return null;
-      }
-      for (const cells of rows) cells.splice(column, 1);
-      return { rows, cursorRow: 0, cursorCh: 2 };
-    });
-  }
-
-  tableMoveColumn(editor, delta) {
-    return this.withTableBlock(editor, (rows, column) => {
-      const target = column + delta;
-      if (target < 0 || target >= rows[0].length) return null;
-      for (const cells of rows) [cells[column], cells[target]] = [cells[target], cells[column]];
-      return { rows, cursorRow: 0, cursorCh: 2 };
-    });
-  }
-
-  tableSort(editor, ascending) {
-    return this.withTableBlock(editor, (rows, column) => {
-      if (rows.length <= 3) return null;
-      const data = rows.slice(2);
-      data.sort((a, b) => {
-        const result = String(a[column] ?? '').localeCompare(String(b[column] ?? ''), 'zh-CN');
-        return ascending ? result : -result;
-      });
-      return { rows: [...rows.slice(0, 2), ...data], cursorRow: 2, cursorCh: 2 };
-    });
-  }
-
-  tableAlign(editor, align) {
-    return this.withTableBlock(editor, (rows, column) => {
-      if (rows.length < 2 || column >= rows[1].length) return null;
-      rows[1][column] = align === 'center' ? ':---:' : align === 'right' ? '---:' : ':---';
-      return { rows, cursorRow: 1, cursorCh: 2 };
-    });
-  }
-
-  // ---- Batch 3: Outliner / Heading / Footnote subset -------------------
   listItemIndent(line) {
     const match = String(line ?? '').match(/^(\s*)([-*+]|\d+\.)\s+/);
     return match ? match[1].length : -1;
@@ -1208,40 +884,6 @@ export default class InkstonePlugin extends Plugin {
     return true;
   }
 
-  insertHeading(editor, delta) {
-    const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line) ?? '';
-    const match = line.match(/^(#{1,6})\s+/);
-    const base = match ? match[1].length : 0;
-    const level = Math.max(1, Math.min(6, (base || 1) + delta));
-    const heading = `${'#'.repeat(level)} `;
-    editor.replaceRange(`\n${heading}`, { line: cursor.line, ch: line.length });
-    editor.setCursor({ line: cursor.line + 1, ch: heading.length });
-  }
-
-  insertNamedFootnote(editor) {
-    const selection = typeof editor.getSelection === 'function' ? editor.getSelection() : '';
-    const text = editor.getValue();
-    const ids = [...text.matchAll(/\[\^(\d+)\]/g)].map((match) => Number(match[1]));
-    const next = ids.length ? Math.max(...ids) + 1 : 1;
-    const candidate = String(selection ?? '').trim();
-    const id = /^[\w\u4e00-\u9fff-]+$/.test(candidate) ? candidate : `note${next}`;
-    const cursor = editor.getCursor();
-    if (selection && typeof editor.replaceSelection === 'function') editor.replaceSelection(`[^${id}]`);
-    else editor.replaceRange(`[^${id}]`, cursor);
-    const lastLine = editor.lineCount() - 1;
-    const lastText = editor.getLine(lastLine);
-    editor.replaceRange(`\n\n[^${id}]: `, { line: lastLine, ch: lastText.length });
-    editor.setCursor({ line: lastLine + 2, ch: `[^${id}]: `.length });
-  }
-
-  insertInlineFootnote(editor) {
-    const cursor = editor.getCursor();
-    editor.replaceRange('^[注：]', cursor);
-    editor.setCursor({ line: cursor.line, ch: cursor.ch + 3 });
-  }
-
-  // ---- Footnote navigation and maintenance ---------------------------
   footnoteRefAt(line, ch) {
     for (const match of line.matchAll(/\[\^([^\]\s]+)\]/g)) {
       const end = match.index + match[0].length;
@@ -1251,7 +893,7 @@ export default class InkstonePlugin extends Plugin {
     return null;
   }
 
-  footnoteNavigate(editor, named) {
+  footnoteNavigate(editor) {
     const cursor = editor.getCursor();
     const line = editor.getLine(cursor.line) ?? '';
     const esc = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1281,48 +923,7 @@ export default class InkstonePlugin extends Plugin {
       new Notice('Inkstone: 这条脚注还没有定义');
       return;
     }
-    if (named) this.insertNamedFootnote(editor);
-    else this.insertFootnote(editor);
-  }
-
-  removeOrphanRefs(body) {
-    const defined = new Set([...body.matchAll(/^\[\^([^\]\s]+)\]:/gm)].map((m) => m[1]));
-    return body
-      .split('\n')
-      .map((line) => (/^\[\^[^\]]+\]:/.test(line)
-        ? line
-        : line.replace(/\[\^([^\]\s]+)\](?!:)/g, (all, id) => (defined.has(id) ? all : ''))))
-      .join('\n');
-  }
-
-  renameFootnote(editor) {
-    const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line) ?? '';
-    const def = line.match(/^\[\^([^\]\s]+)\]:/);
-    const oldId = def ? def[1] : this.footnoteRefAt(line, cursor.ch);
-    if (!oldId) {
-      new Notice('Inkstone: 光标不在脚注上');
-      return;
-    }
-    const modal = new Modal(this.app);
-    modal.titleEl.setText(`重命名脚注 [^${oldId}]`);
-    let value = oldId;
-    new Setting(modal.contentEl).setName('新名称').addText((text) => {
-      text.setValue(oldId).onChange((next) => { value = next.trim(); });
-    });
-    new Setting(modal.contentEl)
-      .addButton((button) => button.setButtonText('取消').onClick(() => modal.close()))
-      .addButton((button) => button.setButtonText('重命名').setCta().onClick(() => {
-        modal.close();
-        if (!/^[^\]\s^]+$/.test(value) || value === oldId) return;
-        const text = editor.getValue();
-        if (text.includes(`[^${value}]`)) {
-          new Notice(`Inkstone: [^${value}] 已存在`);
-          return;
-        }
-        this.applyText(editor, text, text.split(`[^${oldId}]`).join(`[^${value}]`));
-      }));
-    modal.open();
+    this.insertFootnote(editor);
   }
 
   lintFootnotes(editor) {
@@ -1346,49 +947,4 @@ export default class InkstonePlugin extends Plugin {
     new Notice(parts.length ? `Inkstone 脚注检查：\n${parts.join('\n')}` : 'Inkstone: 脚注没有问题', parts.length ? 8000 : undefined);
     return parts;
   }
-
-  async pasteInlineFootnote(editor) {
-    try {
-      const text = (await navigator.clipboard.readText()).trim();
-      if (!text) {
-        new Notice('Inkstone: 剪贴板是空的');
-        return;
-      }
-      editor.replaceSelection(`^[${text.replace(/\s*\n\s*/g, ' ')}]`);
-    } catch (error) {
-      new Notice('Inkstone: 无法读取剪贴板');
-    }
-  }
-
-  applyHeading(editor, level) {
-    const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line) ?? '';
-    const content = line.replace(/^\s{0,3}#{1,6}\s+/, '').replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, '');
-    const next = level ? `${'#'.repeat(level)} ${content}` : content;
-    if (next === line) return;
-    editor.setLine(cursor.line, next);
-    editor.setCursor({ line: cursor.line, ch: Math.max(0, cursor.ch + next.length - line.length) });
-  }
-
-  onEditorChange(editor) {
-    if (!this.settings.autoFormatOnType || this._formatting) return;
-    if (!editor || editor.somethingSelected()) return;
-    if (this._typeTimer) clearTimeout(this._typeTimer);
-    this._typeTimer = setTimeout(() => this.formatCurrentLine(editor), 200);
-  }
-
-  formatCurrentLine(editor) {
-    if (!editor || editor.somethingSelected()) return;
-    const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line);
-    if (cursor.ch !== line.length) return;
-    const next = F.normalizeInlineLine(line, this.settings);
-    if (next === line) return;
-    this._formatting = true;
-    editor.setLine(cursor.line, next);
-    editor.setCursor({ line: cursor.line, ch: next.length });
-    setTimeout(() => {
-      this._formatting = false;
-    }, 0);
-  }
-};
+}
