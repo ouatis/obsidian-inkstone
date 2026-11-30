@@ -11,7 +11,7 @@ const CJK_PUNCT_CLASS = `[${CJK_PUNCT}]`;
 const CJK_SPACE_CLASS =
   '\\u3000-\\u303F\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
 const CJK_SPACE_PAIR = new RegExp(
-  `(?<=[${CJK_SPACE_CLASS}])[ \\t\\u3000]+(?=[${CJK_SPACE_CLASS}])`,
+  `([${CJK_SPACE_CLASS}])[ \\t\\u3000]+(?=[${CJK_SPACE_CLASS}])`,
   'g',
 );
 const AFTER_CJK_PUNCT = new RegExp(`(${CJK_PUNCT_CLASS})[ \\t\\u3000]+(?=[^\\s])`, 'g');
@@ -70,7 +70,7 @@ function removeCjkSpaces(text, opts = {}) {
     out = out.replace(AFTER_CJK_PUNCT, '$1').replace(BEFORE_CJK_PUNCT, '$1$2');
   }
   if (opts.cjkInnerSpace !== false) {
-    out = out.replace(CJK_SPACE_PAIR, '');
+    out = out.replace(CJK_SPACE_PAIR, '$1');
   }
   return out;
 }
@@ -130,10 +130,10 @@ function normalizeInlineLine(line, opts = {}) {
         segment = segment.replace(/，{2,}/g, '，');
       }
       if (opts.strongStyle !== false) {
-        segment = segment.replace(/(?<![\w*])__([^_\n]+?)__(?![\w*])/g, '**$1**');
+        segment = segment.replace(/(^|[^\w*])__([^_\n]+?)__(?![\w*])/g, '$1**$2**');
       }
       if (opts.emphasisStyle !== false) {
-        segment = segment.replace(/(?<![\w*])_([^_\n]+?)_(?![\w*])/g, '*$1*');
+        segment = segment.replace(/(^|[^\w*])_([^_\n]+?)_(?![\w*])/g, '$1*$2*');
       }
       return segment;
     })

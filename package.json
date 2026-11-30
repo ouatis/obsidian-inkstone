@@ -7,11 +7,12 @@
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "node esbuild.config.mjs production",
+    "lint": "eslint .",
     "test": "node --test test/engine.test.mjs",
     "test:bundle": "node test/bundle.smoke.cjs",
     "audit:deps": "npm audit --audit-level=moderate",
     "install:vault": "node scripts/install-vault.mjs",
-    "verify": "npm run audit:deps && npm test && npm run build && npm run test:bundle"
+    "verify": "npm run audit:deps && npm run lint && npm test && npm run build && npm run test:bundle"
   },
   "author": "SigiL",
   "license": "MIT",
@@ -19,6 +20,13 @@
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.38.6",
     "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "globals": "^17.13.0",
     "obsidian": "^1.14.4"
+  },
+  "overrides": {
+    "moment": "^2.31.0",
+    "minimatch": "11.0.1"
   }
 }

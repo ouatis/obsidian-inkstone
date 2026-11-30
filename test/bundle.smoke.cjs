@@ -103,6 +103,13 @@ t('keeps removed scope-creep features out of the bundle', () => {
   }
 });
 
+t('ships bilingual strings without private vault leaks', () => {
+  assert.ok(src.includes('Format current note'), 'English command strings must ship');
+  for (const leak of ['OUATIS', 'JARDIN', 'LOULOULOU']) {
+    assert.ok(!src.includes(leak), `must not leak private name ${leak}`);
+  }
+});
+
 t('bundle stays lean (< 50KB)', () => {
   const kb = Buffer.byteLength(src) / 1024;
   assert.ok(kb < 50, `bundle is ${kb.toFixed(1)}KB, expected < 50KB`);

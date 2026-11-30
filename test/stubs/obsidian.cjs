@@ -60,6 +60,7 @@ module.exports = {
   Modal,
   Notice,
   MarkdownView,
+  getLanguage: () => 'en',
   parseYaml: () => ({}),
   stringifyYaml: () => '',
   editorInfoField: null,

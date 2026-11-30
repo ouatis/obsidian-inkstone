@@ -12,6 +12,7 @@ import { keymap, EditorView } from '@codemirror/view';
 import { EditorState, Prec } from '@codemirror/state';
 import * as F from './engine.js';
 import { DEFAULT_SETTINGS, InkstoneSettingTab } from './settings.js';
+import { t } from './strings.js';
 import { PAIRS, needDigitLetterSpace, insideCode, computeTypingEdit } from './typing.js';
 
 function sortDeep(value) {
@@ -39,82 +40,83 @@ function cellStart(line, pipeIndex) {
 export default class InkstonePlugin extends Plugin {
   async onload() {
     await this.loadSettings();
+    const s = t();
     this.addSettingTab(new InkstoneSettingTab(this.app, this));
-    this.addRibbonIcon('type', 'Inkstone: 格式化当前笔记', () => this.runFormat());
+    this.addRibbonIcon('type', s.ribbonFormat, () => this.runFormat());
 
     this.addCommand({
       id: 'format-document',
-      name: '格式化当前笔记',
+      name: s.cmdFormatDocument,
       editorCallback: (editor) => this.runFormat(editor),
     });
     this.addCommand({
       id: 'format-selection',
-      name: '格式化选中文本',
+      name: s.cmdFormatSelection,
       editorCallback: (editor) => this.formatSelection(editor),
     });
     this.addCommand({
       id: 'format-tables',
-      name: '格式化当前笔记的表格',
+      name: s.cmdFormatTables,
       editorCallback: (editor) => this.formatTables(editor),
     });
     this.addCommand({
       id: 'format-folder',
-      name: '格式化当前文件夹',
+      name: s.cmdFormatFolder,
       callback: () => this.formatFolder(),
     });
     this.addCommand({
       id: 'format-vault',
-      name: '格式化全库 Markdown',
+      name: s.cmdFormatVault,
       callback: () => this.formatVault(),
     });
     this.addCommand({
       id: 'sort-yaml-keys',
-      name: '整理 Frontmatter',
+      name: s.cmdSortYaml,
       editorCallback: (editor) => this.transformYaml(editor),
     });
     this.addCommand({
       id: 'toggle-ignore-file',
-      name: '忽略/取消忽略当前文件',
+      name: s.cmdToggleIgnoreFile,
       callback: () => this.toggleIgnore('file'),
     });
     this.addCommand({
       id: 'toggle-ignore-folder',
-      name: '忽略/取消忽略当前文件夹',
+      name: s.cmdToggleIgnoreFolder,
       callback: () => this.toggleIgnore('folder'),
     });
     this.addCommand({
       id: 'paste-plain-text',
-      name: '粘贴为纯文本',
+      name: s.cmdPastePlain,
       editorCallback: (editor) => this.pastePlainText(editor),
     });
     this.addCommand({
       id: 'shift-heading-up',
-      name: '标题降一级（H1 → H2）',
+      name: s.cmdShiftHeadingUp,
       editorCallback: (editor) => this.shiftHeading(editor, 1),
     });
     this.addCommand({
       id: 'shift-heading-down',
-      name: '标题升一级（H2 → H1）',
+      name: s.cmdShiftHeadingDown,
       editorCallback: (editor) => this.shiftHeading(editor, -1),
     });
     this.addCommand({
       id: 'list-move-up',
-      name: '列表：当前项上移',
+      name: s.cmdListMoveUp,
       editorCallback: (editor) => this.moveListItem(editor, -1),
     });
     this.addCommand({
       id: 'list-move-down',
-      name: '列表：当前项下移',
+      name: s.cmdListMoveDown,
       editorCallback: (editor) => this.moveListItem(editor, 1),
     });
     this.addCommand({
       id: 'footnote-navigate',
-      name: '插入脚注 / 在引用与定义间跳转',
+      name: s.cmdFootnoteNavigate,
       editorCallback: (editor) => this.footnoteNavigate(editor),
     });
     this.addCommand({
       id: 'renumber-footnotes',
-      name: '整理并重排脚注',
+      name: s.cmdRenumberFootnotes,
       editorCallback: (editor) => this.transformBody(editor, (body) => {
         const fixed = F.fixLazyFootnoteDefinitions(body);
         const merged = F.mergeDuplicateFootnoteDefinitions(fixed);
@@ -123,7 +125,7 @@ export default class InkstonePlugin extends Plugin {
     });
     this.addCommand({
       id: 'lint-footnotes',
-      name: '检查脚注问题',
+      name: s.cmdLintFootnotes,
       editorCallback: (editor) => this.lintFootnotes(editor),
     });
 
@@ -197,7 +199,7 @@ export default class InkstonePlugin extends Plugin {
     let data;
     try {
       data = parseYaml(yamlText);
-    } catch (error) {
+    } catch {
       return yamlText;
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return yamlText;
@@ -220,23 +222,24 @@ export default class InkstonePlugin extends Plugin {
 
     try {
       return stringifyYaml(data).trimEnd().replace(/\n{2,}/g, '\n');
-    } catch (error) {
+    } catch {
       return yamlText;
     }
   }
 
   runFormat(editor) {
+    const s = t();
     const target = editor || this.getEditor();
     if (!target) {
-      new Notice('Inkstone: 没有打开的 Markdown 笔记');
+      new Notice(s.noticeNoActiveNote);
       return;
     }
     const before = target.getValue();
     if (!this.applyText(target, before, this.formatText(before))) {
-      new Notice('Inkstone: 无需修改');
+      new Notice(s.noticeNoChanges);
       return;
     }
-    new Notice('Inkstone: 已格式化');
+    new Notice(s.noticeFormatted);
   }
 
   formatSelection(editor) {
@@ -251,14 +254,15 @@ export default class InkstonePlugin extends Plugin {
   }
 
   showConfirm(title, message, onConfirm) {
+    const s = t();
     const modal = new Modal(this.app);
     modal.titleEl.setText(title);
     modal.contentEl.createEl('p', { text: message });
     new Setting(modal.contentEl)
-      .addButton((button) => button.setButtonText('取消').onClick(() => modal.close()))
+      .addButton((button) => button.setButtonText(s.btnCancel).onClick(() => modal.close()))
       .addButton((button) =>
         button
-          .setButtonText('开始')
+          .setButtonText(s.btnStart)
           .setCta()
           .onClick(async () => {
             modal.close();
@@ -278,19 +282,21 @@ export default class InkstonePlugin extends Plugin {
   }
 
   formatVault() {
+    const s = t();
     const files = this.app.vault.getMarkdownFiles().filter((file) => !this.isIgnored(file.path));
-    this.batchFormat(files, '格式化全库', `将格式化 ${files.length} 个 Markdown 文件。建议先备份或确认这些文件已在版本控制里。`, '全库');
+    this.batchFormat(files, s.confirmVaultTitle, s.confirmVaultMessage(files.length), s.batchLabelVault);
   }
 
   formatFolder() {
+    const s = t();
     const active = this.app.workspace.getActiveFile();
     if (!active) {
-      new Notice('Inkstone: 没有打开的笔记');
+      new Notice(s.noticeNoActiveNote);
       return;
     }
     const folder = active.parent;
     if (!folder) {
-      new Notice('Inkstone: 当前文件不在文件夹里');
+      new Notice(s.noticeNoFolder);
       return;
     }
     const isRoot = typeof folder.isRoot === 'function' ? folder.isRoot() : !folder.path || folder.path === '/';
@@ -299,12 +305,13 @@ export default class InkstonePlugin extends Plugin {
       .getMarkdownFiles()
       .filter((file) => file.path.startsWith(prefix))
       .filter((file) => !this.isIgnored(file.path));
-    this.batchFormat(files, '格式化当前文件夹', `将格式化「${folder.path}」及其子文件夹下的 ${files.length} 个 Markdown 文件。`, '文件夹');
+    this.batchFormat(files, s.confirmFolderTitle, s.confirmFolderMessage(folder.path, files.length), s.batchLabelFolder);
   }
 
   batchFormat(files, title, message, label) {
+    const s = t();
     if (files.length === 0) {
-      new Notice('Inkstone: 没有可格式化的 Markdown 文件');
+      new Notice(s.noticeNoFiles);
       return;
     }
     this.showConfirm(title, message, async () => {
@@ -324,14 +331,15 @@ export default class InkstonePlugin extends Plugin {
           console.error('Inkstone: failed to format', file.path, error);
         }
       }
-      new Notice(`Inkstone: ${label}格式化完成，改动 ${changed} 个文件${failed ? `，失败 ${failed} 个` : ''}`);
+      new Notice(s.noticeBatchDone(label, changed, failed));
     });
   }
 
   async toggleIgnore(kind) {
+    const s = t();
     const active = this.app.workspace.getActiveFile();
     if (!active) {
-      new Notice('Inkstone: 没有打开的笔记');
+      new Notice(s.noticeNoActiveNote);
       return;
     }
     const path = kind === 'folder' ? `${active.parent ? active.parent.path : ''}/` : active.path;
@@ -339,10 +347,10 @@ export default class InkstonePlugin extends Plugin {
     const index = list.indexOf(path);
     if (index >= 0) {
       list.splice(index, 1);
-      new Notice(`Inkstone: 已取消忽略 ${path}`);
+      new Notice(s.noticeUnignored(path));
     } else {
       list.push(path);
-      new Notice(`Inkstone: 已忽略 ${path}`);
+      new Notice(s.noticeIgnored(path));
     }
     this.settings.ignoredPaths = list;
     await this.saveSettings();
@@ -350,15 +358,16 @@ export default class InkstonePlugin extends Plugin {
 
   async pastePlainText(editor) {
     if (!editor) return;
+    const s = t();
     try {
       const text = await navigator.clipboard.readText();
       if (!text) {
-        new Notice('Inkstone: 剪贴板是空的');
+        new Notice(s.noticeClipboardEmpty);
         return;
       }
       editor.replaceSelection(text);
-    } catch (error) {
-      new Notice('Inkstone: 无法读取剪贴板');
+    } catch {
+      new Notice(s.noticeClipboardError);
     }
   }
 
@@ -367,21 +376,22 @@ export default class InkstonePlugin extends Plugin {
     const text = editor.getValue();
     const { yaml, body, leadingBlankAfterYaml } = F.splitFrontmatter(text);
     const changed = this.applyText(editor, text, F.joinFrontmatter(yaml, transform(body), leadingBlankAfterYaml));
-    if (!changed) new Notice('Inkstone: 无需修改');
+    if (!changed) new Notice(t().noticeNoChanges);
     return changed;
   }
 
   transformYaml(editor) {
     if (!editor) return;
+    const s = t();
     const text = editor.getValue();
     const { yaml, body, hasYaml, leadingBlankAfterYaml } = F.splitFrontmatter(text);
     if (!hasYaml) {
-      new Notice('Inkstone: 当前笔记没有 frontmatter');
+      new Notice(s.noticeNoFrontmatter);
       return;
     }
     const h1 = (body.match(/^# +(.+?)\s*#*\s*$/m) || [])[1];
     const next = F.joinFrontmatter(this.formatYaml(yaml, undefined, h1), body, leadingBlankAfterYaml);
-    if (!this.applyText(editor, text, next)) new Notice('Inkstone: 无需修改');
+    if (!this.applyText(editor, text, next)) new Notice(s.noticeNoChanges);
   }
 
   shiftHeading(editor, delta) {
@@ -390,7 +400,7 @@ export default class InkstonePlugin extends Plugin {
     const line = editor.getLine(cursor.line);
     const next = F.shiftHeadingLine(line, delta);
     if (next === line) {
-      new Notice('Inkstone: 当前行不是标题');
+      new Notice(t().noticeNotHeading);
       return;
     }
     editor.setLine(cursor.line, next);
@@ -401,7 +411,7 @@ export default class InkstonePlugin extends Plugin {
     if (!editor) return;
     const before = editor.getValue();
     if (!this.applyText(editor, before, F.formatTables(before, this.formatOptions()))) {
-      new Notice('Inkstone: 表格无需修改');
+      new Notice(t().noticeTablesUnchanged);
     }
   }
 
@@ -655,12 +665,12 @@ export default class InkstonePlugin extends Plugin {
       if (l.match(/^\s*/)[0].length < min + 2) { pasteList = false; break; }
     }
     return lines.map((l, i) => {
-      let t = l.substring(min).replace(/\t/g, unit);
+      let tText = l.substring(min).replace(/\t/g, unit);
       if (pasteList && listMatch) {
-        if (i === 0) return t.replace(/^([-*+] \[.\]|[-*+]|\d+\.)\s/, '');
-        return indent + t;
+        if (i === 0) return tText.replace(/^([-*+] \[.\]|[-*+]|\d+\.)\s/, '');
+        return indent + tText;
       }
-      return i === 0 ? t : prefix + t;
+      return i === 0 ? tText : prefix + tText;
     }).join('\n');
   }
 
@@ -702,8 +712,8 @@ export default class InkstonePlugin extends Plugin {
     if (num) {
       let expected = Number(num[2]) + 1;
       for (let k = n + 1; k < editor.lineCount(); k += 1) {
-        const t = editor.getLine(k);
-        const nm = t.match(/^(\s*)(\d+)\.\s/);
+        const lineText = editor.getLine(k);
+        const nm = lineText.match(/^(\s*)(\d+)\.\s/);
         if (!nm || nm[1] !== num[1] || Number(nm[2]) !== expected) break;
         editor.replaceRange(`${nm[1]}${expected - 1}. `, { line: k, ch: 0 }, { line: k, ch: nm[0].length });
         expected += 1;
@@ -894,6 +904,7 @@ export default class InkstonePlugin extends Plugin {
   }
 
   footnoteNavigate(editor) {
+    const s = t();
     const cursor = editor.getCursor();
     const line = editor.getLine(cursor.line) ?? '';
     const esc = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -908,7 +919,7 @@ export default class InkstonePlugin extends Plugin {
           return;
         }
       }
-      new Notice('Inkstone: 没有找到这条脚注的引用');
+      new Notice(s.noticeFootnoteNoRef);
       return;
     }
     const id = this.footnoteRefAt(line, cursor.ch);
@@ -920,13 +931,14 @@ export default class InkstonePlugin extends Plugin {
           return;
         }
       }
-      new Notice('Inkstone: 这条脚注还没有定义');
+      new Notice(s.noticeFootnoteNoDef);
       return;
     }
     this.insertFootnote(editor);
   }
 
   lintFootnotes(editor) {
+    const s = t();
     const { body } = F.splitFrontmatter(editor.getValue());
     const defs = [...body.matchAll(/^\[\^([^\]\s]+)\]:/gm)].map((m) => m[1]);
     const refs = new Set();
@@ -940,11 +952,11 @@ export default class InkstonePlugin extends Plugin {
     const dup = [...new Set(defs.filter((id, i) => defs.indexOf(id) !== i))];
     const lazy = (body.match(/^\[\^[^\]\s]+\]:(?=\S)/gm) || []).length;
     const parts = [];
-    if (missing.length) parts.push(`无定义的引用 ${missing.map((id) => `[^${id}]`).join(' ')}`);
-    if (orphan.length) parts.push(`无引用的定义 ${orphan.map((id) => `[^${id}]`).join(' ')}`);
-    if (dup.length) parts.push(`重复定义 ${dup.map((id) => `[^${id}]`).join(' ')}`);
-    if (lazy) parts.push(`${lazy} 条定义冒号后缺空格`);
-    new Notice(parts.length ? `Inkstone 脚注检查：\n${parts.join('\n')}` : 'Inkstone: 脚注没有问题', parts.length ? 8000 : undefined);
+    if (missing.length) parts.push(s.lintMissingDefs(missing.map((id) => `[^${id}]`).join(' ')));
+    if (orphan.length) parts.push(s.lintOrphanDefs(orphan.map((id) => `[^${id}]`).join(' ')));
+    if (dup.length) parts.push(s.lintDupDefs(dup.map((id) => `[^${id}]`).join(' ')));
+    if (lazy) parts.push(s.lintLazyDefs(lazy));
+    new Notice(parts.length ? s.noticeFootnotesIssues(parts) : s.noticeFootnotesOk, parts.length ? 8000 : undefined);
     return parts;
   }
 }

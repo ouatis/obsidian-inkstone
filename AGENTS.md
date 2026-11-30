@@ -9,7 +9,7 @@ Inkstone —— Obsidian 中文 Markdown 排版与写作输入插件：中英文
 ## 构建与验证
 
 ```bash
-npm run verify        # 全链：audit:deps → engine 测试 → build → bundle 冒烟
+npm run verify        # 全链：audit:deps → lint → engine 测试 → build → bundle 冒烟
 npm run install:vault # 显式将构建产物安装到本地 vault（默认探测 ~/Documents/JARDIN 或 JY_VAULT）
 npm run dev           # esbuild watch
 ```
@@ -20,8 +20,10 @@ CI 的 `verify` 作业跑同一条链，并以 `needs: verify` 把守 `release` 
 
 - `src/engine.js` —— 纯文本格式化引擎（无 Obsidian 依赖，`test/engine.test.mjs` 单测）。
 - `src/typing.js` —— 输入期配对、CJK 标点与数字英文空格辅助。
+- `src/strings.js` —— 英文默认 + 简体中文双语 UI 文案（跟随 Obsidian 语言）。
 - `src/settings.js` —— 单页设置面板与 7 项默认配置。
 - `src/main.js` —— Obsidian 接线（16 条核心命令、CM6 编辑器扩展、YAML 整理）。
+- `eslint.config.mjs` —— `eslint-plugin-obsidianmd` 社区审核规则。
 - `test/bundle.smoke.cjs` —— 直接加载根目录构建产物 `main.js` 做冒烟与回归检查。
 - `manifest.json` —— id `inkstone`；`isDesktopOnly: false`。
 
@@ -39,4 +41,5 @@ CI 的 `verify` 作业跑同一条链，并以 `needs: verify` 把守 `release` 
 - **不越界**：阅读视图表头排序（`tableSort`）与打字停顿自动改写（`autoFormatOnType`）已刻意移除，不要加回来。
 - **不拦截导航键**：`ArrowLeft`、`Home`、`Mod-a`（列表全选）不接管，避免干扰原生光标与选区。
 - **命令保持克制**：维持核心命令集，不把细碎微操作铺满命令面板。
+- **双语同步**：`README.md` / `README.zh-CN.md` 与 `src/strings.js` 保持中英同步，示例文案不得泄露真实库名或私有路径。
 - **发布 = 打标签**：`release.yml` 构建并挂载 `dist/main.js`、`dist/manifest.json`、`dist/styles.css`。
