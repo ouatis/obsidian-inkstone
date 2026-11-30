@@ -25,9 +25,18 @@ CI 的 `verify` 作业跑同一条链，并以 `needs: verify` 把守 `release` 
 - `test/bundle.smoke.cjs` —— 直接加载根目录构建产物 `main.js` 做冒烟与回归检查。
 - `manifest.json` —— id `inkstone`；`isDesktopOnly: false`。
 
-## 约定（Desk over panel）
+## 设计理念（Desk over panel）
 
-- **设置保持单页克制**：中英文间距、全角标点、块级空行、列表/表格对齐等默认品味直接内置，不拆回几十个开关或分标签页。
-- **不越界、不背后改文件**：阅读视图表头排序（`tableSort`）与打字停顿自动改写（`autoFormatOnType`）已刻意移除，不要加回来；Frontmatter 整理与英文标题 Title Case 保持默认关闭。
+本项目遵循 **Desk over panel**（https://ouatis.com/2026/11/desk-over-panel/）设计理念：软件应像一张安静的书桌，而不是布满仪表与开关的控制台。
+
+- **主次与静默**：零悬浮工具栏、零状态栏徽章、零侧边面板；平时完全退居桌边，只在输入与主动格式化时发挥作用。
+- **有立场的默认品味**：中英文间距、全角标点、块级空行、列表与表格对齐、脚注重排作为默认品味内置，设置页保持单页 7 项，不拆回几十个开关或分标签页。
+- **顺应母语与媒介**：围绕中文视觉宽度、全角标点、IME 组合输入与中英混排习惯原生设计，而非拿英文工具硬套。
+- **诚实与可逆**：不背后改写文件，批量格式化前二次确认并原子写入；Frontmatter 整理与英文标题 Title Case 保持默认关闭。
+
+### 本项目红线
+
+- **不越界**：阅读视图表头排序（`tableSort`）与打字停顿自动改写（`autoFormatOnType`）已刻意移除，不要加回来。
 - **不拦截导航键**：`ArrowLeft`、`Home`、`Mod-a`（列表全选）不接管，避免干扰原生光标与选区。
+- **命令保持克制**：维持核心命令集，不把细碎微操作铺满命令面板。
 - **发布 = 打标签**：`release.yml` 构建并挂载 `dist/main.js`、`dist/manifest.json`、`dist/styles.css`。
