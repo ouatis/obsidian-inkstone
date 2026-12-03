@@ -32,6 +32,8 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Validate release metadata
+        run: node scripts/validate-release.mjs "${GITHUB_REF_NAME}"
       - run: npm run build
       - name: Stage release assets
         run: |
