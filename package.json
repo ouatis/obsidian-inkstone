@@ -12,7 +12,7 @@
     "validate:release": "node scripts/validate-release.mjs",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
     "test": "node --test test/engine.test.mjs",
-    "test:bundle": "node test/bundle.smoke.cjs",
+    "test:bundle": "node test/bundle.smoke.cjs && node --test test/interactions.test.cjs",
     "audit:deps": "npm audit --audit-level=moderate",
     "install:vault": "node scripts/install-vault.mjs",
     "verify": "npm run audit:deps && npm run lint && npm test && npm run build && npm run test:bundle"

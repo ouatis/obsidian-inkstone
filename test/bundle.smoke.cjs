@@ -110,6 +110,18 @@ t('ships bilingual strings without private vault leaks', () => {
   }
 });
 
+t('ships LICENSE and community-compliant manifest metadata', () => {
+  assert.ok(fs.existsSync(path.join(PROJECT, 'LICENSE')), 'MIT LICENSE file must exist');
+  assert.ok(
+    !/^inkstone\b/i.test(manifest.description),
+    'manifest description should not repeat plugin name',
+  );
+  assert.ok(
+    !/\bfor obsidian\b/i.test(manifest.description),
+    'manifest description should not repeat "for Obsidian"',
+  );
+});
+
 t('bundle stays lean (< 50KB)', () => {
   const kb = Buffer.byteLength(src) / 1024;
   assert.ok(kb < 50, `bundle is ${kb.toFixed(1)}KB, expected < 50KB`);
