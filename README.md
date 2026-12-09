@@ -56,6 +56,10 @@ npm run install:vault
 
 `npm run verify` runs dependency audit, ESLint (`eslint-plugin-obsidianmd`), engine unit tests, production build, and the shipped-bundle smoke test. Conventions live in [AGENTS.md](./AGENTS.md).
 
+## License
+
+[MIT](LICENSE).
+
 ## More from SigiL
 
 [Scriptorium](https://github.com/ouatis/obsidian-scriptorium) (Obsidian long-form theme) · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp) (Obsidian focus-mode plugin) · [Collate](https://github.com/ouatis/obsidian-bigao) (Obsidian side-by-side diff plugin) · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard) (Agent Skills sync plugin) · [SIGIL](https://github.com/ouatis/hugo-theme-sigil) (Minimal Hugo blog theme) · [All projects](https://ouatis.com/en/projects/)
