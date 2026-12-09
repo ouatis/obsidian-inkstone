@@ -273,14 +273,49 @@ function removeBlankLinesBetweenListItems(lines) {
   return out;
 }
 
-function repairMissingListSpace(line) {
+// A star that could close emphasis: it follows a non-space character and is
+// not escaped or inside code, a wikilink or a link destination.
+function hasClosingStar(text) {
+  const masked = String(text ?? '')
+    .replace(/\\[\s\S]/g, (pair) => (pair === '\\*' ? '\\#' : pair))
+    .replace(/(`+)[\s\S]*?\1|\[\[[^\]]*\]\]|\]\([^)]*\)/g, (span) => span.replace(/\*/g, '#'));
+  return /[^\s*]\*/.test(masked);
+}
+
+// The lines after `index` that still belong to its paragraph.
+function paragraphAfter(lines, index) {
+  const out = [];
+  for (let i = index + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (
+      line.trim() === '' ||
+      FENCE.test(line) ||
+      isThematicBreak(line) ||
+      /^\s{0,3}(#{1,6}(\s|$)|>|\[\^[^\]]+\]:)/.test(line) ||
+      /^\s*([-*+]|\d+\.)\s/.test(line)
+    ) {
+      break;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+function repairMissingListSpace(lines, index) {
+  const line = lines[index];
   const match = /^(\s*)([-*+]|\d+\.)([^\s\d].*)$/.exec(line);
   if (!match) return line;
   const [, indent, marker, rest] = match;
-  // Preserve double markers (--flag, **bold**, ++var, 1..5) and inline *italic*.
+  // Preserve double markers (--flag, **bold**, ++var, 1..5) and *italic*, including
+  // italics that close on a later line, such as a stanza set in italics.
   if (marker === '-' && rest.startsWith('-')) return line;
   if (marker === '+' && rest.startsWith('+')) return line;
-  if (marker === '*' && (/^\*/.test(rest) || /^[^\s*](?:[^*\n]*[^\s*])?\*/.test(rest))) return line;
+  if (
+    marker === '*' &&
+    (rest.startsWith('*') || hasClosingStar([rest, ...paragraphAfter(lines, index)].join('\n')))
+  ) {
+    return line;
+  }
   if (marker.endsWith('.') && rest.startsWith('.')) return line;
   return `${indent}${marker} ${rest}`;
 }
@@ -288,7 +323,8 @@ function repairMissingListSpace(line) {
 function normalizeListMarkers(lines, opts = {}) {
   const out = [];
   let inFence = false;
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
     if (FENCE.test(line)) {
       inFence = !inFence;
       out.push(line);
@@ -300,7 +336,7 @@ function normalizeListMarkers(lines, opts = {}) {
     }
     // Drop an empty bullet marker.
     if (/^\s*([-*+]|\d+\.)[ \t]*$/.test(line)) continue;
-    let next = repairMissingListSpace(line);
+    let next = repairMissingListSpace(lines, index);
     // One space after a list marker, while leaving -1, 1.5, --, **, and *italic* intact.
     next = next.replace(/^(\s*)([-*+]|\d+\.)[ \t]+/, '$1$2 ');
     if (opts.listStyleDash !== false) {

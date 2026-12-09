@@ -30,6 +30,18 @@ test('formatBody handles headings, lists, fences, and trailing spaces without fo
   );
 });
 
+test('a star that opens italics is not taken for a bullet missing its space', () => {
+  // A stanza set in italics: the closing star ends the stanza's last line.
+  const stanza = '*我离金色黎明更近了 [^1]\n沉进克劳利那身意象的制服 [^2]\n扮演希姆莱神圣的梦境王国 [^3]*\n';
+  assert.equal(formatBody(stanza), stanza);
+  assert.equal(formatBody('*David Bowie, 1971*\n'), '*David Bowie, 1971*\n');
+  assert.equal(formatBody('*注意：*后面\n'), '*注意：*后面\n');
+  // No star can close it before the paragraph ends: still a bullet missing its space.
+  assert.equal(formatBody('*第一项\n*第二项\n'), '- 第一项\n- 第二项\n');
+  assert.equal(formatBody('*第一行\n\n第二段*\n'), '- 第一行\n\n第二段*\n');
+  assert.equal(formatBody('*see `a*b` here\n'), '- see `a*b` here\n');
+});
+
 test('formatDocument leaves frontmatter untouched when yamlFormatter is omitted', () => {
   const doc = '---\nz_key: 1\na_key: 2\n---\n\n中文English\n';
   assert.equal(formatDocument(doc, {}), '---\nz_key: 1\na_key: 2\n---\n\n中文 English\n');
