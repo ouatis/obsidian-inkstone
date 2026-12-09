@@ -171,14 +171,6 @@ export function currentLocale() {
   } catch {
     // fall through
   }
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const stored = window.localStorage.getItem('language');
-      if (stored) return String(stored).toLowerCase();
-    }
-  } catch {
-    // fall through
-  }
   return 'en';
 }
 
