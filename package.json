@@ -1,6 +1,6 @@
 {
-  "name": "obsidian-faircopy",
-  "version": "0.5.4",
+  "name": "obsidian-qinggao",
+  "version": "0.5.5",
   "description": "CJK-aware Markdown formatting and writing input for Obsidian.",
   "main": "main.js",
   "type": "module",
