@@ -79,15 +79,34 @@ t('migrates legacy easyTyping: false to typingHelper: false cleanly', async () =
   assert.equal(plugin.settings.maxTableWidth, 60);
   assert.equal(plugin.settings.formatFrontmatter, false);
   assert.equal(plugin.settings.capitalizeHeadings, false);
+  assert.equal(plugin.settings.removeCjkInnerSpace, false);
   assert.deepEqual(Object.keys(plugin.settings).sort(), [
     'capitalizeHeadings',
     'digitLetterSpace',
     'formatFrontmatter',
     'ignoredPaths',
     'maxTableWidth',
+    'removeCjkInnerSpace',
     'spaceExceptions',
     'typingHelper',
   ]);
+});
+
+// 0.5.1 had a cjkInnerSpace toggle that defaulted to true, and its saved data
+// still carries that value. The new setting is off by default and must not
+// pick it up, so it lives under a different key.
+t('ignores a legacy cjkInnerSpace value and keeps CJK inner spaces by default', async () => {
+  const plugin = new PluginClass(
+    { workspace: { on: () => ({}) } },
+    manifest,
+  );
+  plugin.loadData = async () => ({ cjkInnerSpace: true, capitalizeHeadings: true });
+  await plugin.loadSettings();
+  assert.equal(plugin.settings.removeCjkInnerSpace, false);
+  assert.equal(plugin.formatOptions().cjkInnerSpace, false);
+  assert.equal(plugin.formatText('不 我已经没有力量了\n'), '不 我已经没有力量了\n');
+  plugin.settings.removeCjkInnerSpace = true;
+  assert.equal(plugin.formatText('不 我已经没有力量了\n'), '不我已经没有力量了\n');
 });
 
 t('keeps removed scope-creep features out of the bundle', () => {

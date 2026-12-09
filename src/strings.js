@@ -14,6 +14,9 @@ const en = {
   settingExceptionsName: 'Digit-letter spacing exceptions',
   settingExceptionsDesc:
     'Comma- or newline-separated words or /regex/ patterns that stay unspaced.',
+  settingCjkInnerSpaceName: 'Remove spaces between CJK characters when formatting',
+  settingCjkInnerSpaceDesc:
+    'Off by default. When on, formatting deletes every space between two CJK characters, including deliberate ones: pauses in verse, signatures, Korean word spacing.',
   settingFrontmatterName: 'Organize frontmatter when formatting',
   settingFrontmatterDesc:
     'Off by default so body formatting never rewrites metadata. You can still run "Organize frontmatter" explicitly.',
@@ -93,6 +96,9 @@ const zh = {
     '仅在打字时生效，格式化全文或全库不会改动；网址、邮箱、路径、标签、链接与代码内不加。',
   settingExceptionsName: '数字与英文空格例外词',
   settingExceptionsDesc: '逗号或换行分隔，支持 /…/ 正则；命中的词内部不加空格。',
+  settingCjkInnerSpaceName: '格式化时删除中日韩文字之间的空格',
+  settingCjkInnerSpaceDesc:
+    '默认关闭。开启后，两个中日韩文字之间的空格一律删除，诗句里的停顿、书信落款、韩文词间的空格也会被删掉。',
   settingFrontmatterName: '格式化时整理 Frontmatter',
   settingFrontmatterDesc:
     '默认关闭，避免格式化正文时改写元数据；关闭时仍可通过「整理 Frontmatter」命令单独执行。',

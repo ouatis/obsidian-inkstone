@@ -69,7 +69,9 @@ function removeCjkSpaces(text, opts = {}) {
   if (opts.cjkPunctuationSpace !== false) {
     out = out.replace(AFTER_CJK_PUNCT, '$1').replace(BEFORE_CJK_PUNCT, '$1$2');
   }
-  if (opts.cjkInnerSpace !== false) {
+  // Opt-in: a space between two CJK characters is often deliberate (a caesura,
+  // a signature, Korean word spacing), so it stays unless asked otherwise.
+  if (opts.cjkInnerSpace === true) {
     out = out.replace(CJK_SPACE_PAIR, '$1');
   }
   return out;

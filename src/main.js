@@ -182,6 +182,7 @@ export default class InkstonePlugin extends Plugin {
   formatOptions() {
     return {
       capitalizeHeadings: Boolean(this.settings.capitalizeHeadings),
+      cjkInnerSpace: Boolean(this.settings.removeCjkInnerSpace),
       maxTableWidth: Number(this.settings.maxTableWidth) || 40,
     };
   }

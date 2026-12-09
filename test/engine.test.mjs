@@ -17,8 +17,15 @@ import { computeTypingEdit, needDigitLetterSpace } from '../src/typing.js';
 
 test('CJK spacing and punctuation cleanup preserve inline code and links', () => {
   const input = '中文English混排 ， 语 义 `code_here` 和 [[中文 笔记]] ... 。。。';
-  const out = normalizeInlineLine(input);
+  const out = normalizeInlineLine(input, { cjkInnerSpace: true });
   assert.equal(out, '中文 English 混排，语义 `code_here` 和 [[中文 笔记]] …。');
+});
+
+test('a space between two CJK characters stays unless cjkInnerSpace is on', () => {
+  for (const line of ['不 我已经没有力量了', '刘方 译', '莫斯科\u3000一八八〇年五月二十九日', '한국어 문장입니다']) {
+    assert.equal(normalizeInlineLine(line), line);
+  }
+  assert.equal(normalizeInlineLine('不 我已经没有力量了', { cjkInnerSpace: true }), '不我已经没有力量了');
 });
 
 test('punctuation spacing never reaches the markers that open a line', () => {
