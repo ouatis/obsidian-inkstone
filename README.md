@@ -1,6 +1,6 @@
 <div align="center">
 
-# Inkstone
+# Faircopy
 
 _Quiet CJK-aware Markdown formatting and writing input for Obsidian._
 
@@ -8,7 +8,7 @@ _Quiet CJK-aware Markdown formatting and writing input for Obsidian._
 
 </div>
 
-Inkstone handles the repetitive craft of mixed CJK and Latin Markdown notes — spacing, fullwidth punctuation, headings, lists, double-width table alignment, footnotes, and quiet typing helpers — without turning your editor into a forty-toggle control panel.
+Faircopy handles the repetitive craft of mixed CJK and Latin Markdown notes — spacing, fullwidth punctuation, headings, lists, double-width table alignment, footnotes, and quiet typing helpers — without turning your editor into a forty-toggle control panel.
 
 English is the default interface language; Simplified Chinese activates automatically when Obsidian is set to Chinese. Works on both desktop and mobile (Obsidian 1.5.0+).
 

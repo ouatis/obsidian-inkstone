@@ -1,6 +1,6 @@
 {
-  "name": "obsidian-inkstone",
-  "version": "0.5.3",
+  "name": "obsidian-faircopy",
+  "version": "0.5.4",
   "description": "CJK-aware Markdown formatting and writing input for Obsidian.",
   "main": "main.js",
   "type": "module",

@@ -329,7 +329,7 @@ export default class InkstonePlugin extends Plugin {
           if (didChange) changed += 1;
         } catch (error) {
           failed += 1;
-          console.error('Inkstone: failed to format', file.path, error);
+          console.error('Faircopy: failed to format', file.path, error);
         }
       }
       new Notice(s.noticeBatchDone(label, changed, failed));

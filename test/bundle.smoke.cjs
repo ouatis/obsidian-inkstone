@@ -40,7 +40,7 @@ function t(name, fn) {
   }
 }
 
-console.log('Inkstone — shipped-bundle smoke test');
+console.log('Faircopy — shipped-bundle smoke test');
 console.log('artifact: ' + BUNDLE + '\n');
 
 t('bundle loads and exports a plugin class with onload', () => {
@@ -132,7 +132,7 @@ t('ships bilingual strings without private vault leaks', () => {
 t('ships LICENSE and community-compliant manifest metadata', () => {
   assert.ok(fs.existsSync(path.join(PROJECT, 'LICENSE')), 'MIT LICENSE file must exist');
   assert.ok(
-    !/^inkstone\b/i.test(manifest.description),
+    !/^(faircopy|inkstone)\b/i.test(manifest.description),
     'manifest description should not repeat plugin name',
   );
   assert.ok(

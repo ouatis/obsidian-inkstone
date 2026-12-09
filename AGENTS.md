@@ -4,7 +4,7 @@
 
 ## 这是什么
 
-Inkstone —— Obsidian 中文 Markdown 排版与写作输入插件：中英文间距、全角标点、标题、列表、表格、脚注与克制的输入助手。
+Faircopy（砚台）—— Obsidian 中文 Markdown 排版与写作输入插件：中英文间距、全角标点、标题、列表、表格、脚注与克制的输入助手。
 
 ## 构建与验证
 
@@ -25,7 +25,7 @@ CI 的 `verify` 作业跑同一条链，并以 `needs: verify` 把守 `release` 
 - `src/main.js` —— Obsidian 接线（16 条核心命令、CM6 编辑器扩展、YAML 整理）。
 - `eslint.config.mjs` —— `eslint-plugin-obsidianmd` 社区审核规则。
 - `test/bundle.smoke.cjs` —— 直接加载根目录构建产物 `main.js` 做冒烟与回归检查。
-- `manifest.json` —— id `yantai`；`isDesktopOnly: false`。
+- `manifest.json` —— id `yantai`，name `Faircopy`；`isDesktopOnly: false`。
 
 ## 设计理念（Desk over panel）
 
