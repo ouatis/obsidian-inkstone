@@ -25,7 +25,7 @@ CI 的 `verify` 作业跑同一条链，并以 `needs: verify` 把守 `release` 
 - `src/main.js` —— Obsidian 接线（16 条核心命令、CM6 编辑器扩展、YAML 整理）。
 - `eslint.config.mjs` —— `eslint-plugin-obsidianmd` 社区审核规则。
 - `test/bundle.smoke.cjs` —— 直接加载根目录构建产物 `main.js` 做冒烟与回归检查。
-- `manifest.json` —— id `inkstone`；`isDesktopOnly: false`。
+- `manifest.json` —— id `yantai`；`isDesktopOnly: false`。
 
 ## 设计理念（Desk over panel）
 

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-inkstone",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "CJK-aware Markdown formatting and writing input for Obsidian.",
   "main": "main.js",
   "type": "module",
