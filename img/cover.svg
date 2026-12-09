@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="cover-title cover-desc">
+  <title id="cover-title">Faircopy — quiet spacing, clean copy</title>
+  <desc id="cover-desc">A quiet paper-and-ink illustration. A rough draft on the left with uneven lines and crooked table bars is set straight into a clean fair copy on the right. Concept artwork, not a plugin screenshot.</desc>
+  <style>
+    .paper{fill:#fefcf6}.soft{fill:#f5f0e6}.ink{fill:#201c13}.muted{fill:#6d665d}.rule{stroke:#d8d0c2}.accent{stroke:#c24e18}.accent-fill{fill:rgba(194,78,24,.24)}.sheet{fill:#fefcf6;stroke:#d8d0c2}.serif{font-family:"IBM Plex Serif","Noto Serif SC",Georgia,serif}.mono{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;letter-spacing:1.5px}.copy{font-family:"IBM Plex Sans","Noto Sans SC",sans-serif;font-size:15px}
+    @media(prefers-color-scheme:dark){.paper{fill:#29261f}.soft{fill:#201d18}.ink{fill:#f5f0e4}.muted{fill:#b4ad9f}.rule{stroke:#4e473b}.accent{stroke:#eda16c}.accent-fill{fill:rgba(237,161,108,.28)}.sheet{fill:#29261f;stroke:#4e473b}}
+  </style>
+  <rect width="1200" height="480" class="paper"/>
+  <text x="40" y="36" class="mono muted">OUATIS / OBSIDIAN</text>
+  <text x="1160" y="36" text-anchor="end" class="mono muted">05 / FAIR COPY</text>
+  <path d="M40 56H1160M40 424H1160" class="rule" fill="none"/>
+  <text x="60" y="160" class="serif ink" font-size="60">Faircopy</text>
+  <text x="60" y="224" class="serif ink" font-size="30">Quiet spacing,</text>
+  <text x="60" y="263" class="serif ink" font-size="30">clean copy.</text>
+  <text x="60" y="323" class="copy muted">Mixed CJK and Latin notes, set straight without forty switches.</text>
+  <text x="60" y="374" class="mono muted">SPACING / PUNCTUATION / TABLES</text>
+  <rect x="628" y="95" width="516" height="285" rx="12" class="soft"/>
+  <rect x="672" y="130" width="204" height="215" rx="6" class="sheet"/>
+  <rect x="896" y="130" width="204" height="215" rx="6" class="sheet"/>
+  <g class="muted">
+    <!-- Left sheet: rough spacing and uneven table -->
+    <rect x="692" y="156" width="58" height="4" rx="2" opacity=".5"/>
+    <rect x="753" y="156" width="42" height="4" rx="2" opacity=".5"/>
+    <rect x="798" y="156" width="56" height="4" rx="2" opacity=".5"/>
+    <rect x="692" y="176" width="124" height="4" rx="2" opacity=".45"/>
+    <rect x="692" y="206" width="96" height="4" rx="2" opacity=".5"/>
+    <rect x="792" y="206" width="54" height="4" rx="2" opacity=".5"/>
+    <rect x="692" y="226" width="142" height="4" rx="2" opacity=".45"/>
+    <!-- Crooked table bars -->
+    <rect x="692" y="260" width="38" height="4" rx="2" opacity=".55"/>
+    <rect x="738" y="260" width="48" height="4" rx="2" opacity=".55"/>
+    <rect x="794" y="260" width="36" height="4" rx="2" opacity=".55"/>
+    <rect x="692" y="280" width="52" height="4" rx="2" opacity=".45"/>
+    <rect x="752" y="280" width="30" height="4" rx="2" opacity=".45"/>
+    <rect x="790" y="280" width="44" height="4" rx="2" opacity=".45"/>
+    <rect x="692" y="300" width="28" height="4" rx="2" opacity=".45"/>
+    <rect x="728" y="300" width="56" height="4" rx="2" opacity=".45"/>
+    <rect x="792" y="300" width="32" height="4" rx="2" opacity=".45"/>
+
+    <!-- Right sheet: clean fair copy with even rhythm and aligned columns -->
+    <rect x="916" y="156" width="52" height="4" rx="2" opacity=".65"/>
+    <rect x="976" y="156" width="40" height="4" rx="2" opacity=".65"/>
+    <rect x="1024" y="156" width="54" height="4" rx="2" opacity=".65"/>
+    <rect x="916" y="180" width="136" height="4" rx="2" opacity=".55"/>
+    <rect x="916" y="208" width="90" height="4" rx="2" opacity=".65"/>
+    <rect x="1014" y="208" width="64" height="4" rx="2" opacity=".65"/>
+    <rect x="916" y="232" width="148" height="4" rx="2" opacity=".55"/>
+    <!-- Aligned table columns -->
+    <rect x="916" y="262" width="44" height="4" rx="2" opacity=".7"/>
+    <rect x="974" y="262" width="44" height="4" rx="2" opacity=".7"/>
+    <rect x="1032" y="262" width="44" height="4" rx="2" opacity=".7"/>
+    <rect x="916" y="282" width="44" height="4" rx="2" opacity=".55"/>
+    <rect x="974" y="282" width="44" height="4" rx="2" opacity=".55"/>
+    <rect x="1032" y="282" width="44" height="4" rx="2" opacity=".55"/>
+    <rect x="916" y="302" width="44" height="4" rx="2" opacity=".55"/>
+    <rect x="974" y="302" width="44" height="4" rx="2" opacity=".55"/>
+    <rect x="1032" y="302" width="44" height="4" rx="2" opacity=".55"/>
+  </g>
+  <!-- Subtle spacing ticks on the fair copy -->
+  <rect x="970" y="152" width="4" height="12" rx="1.5" class="accent-fill"/>
+  <rect x="1018" y="152" width="4" height="12" rx="1.5" class="accent-fill"/>
+  <rect x="1008" y="204" width="4" height="12" rx="1.5" class="accent-fill"/>
+  <path d="M916 272H1076" class="rule" fill="none" stroke-width="1"/>
+  <!-- Arrow from rough to fair copy -->
+  <path d="M862 116H910M910 116L900 108M910 116L900 124" class="accent" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="672" y="374" class="mono muted">ROUGH</text>
+  <text x="1100" y="374" text-anchor="end" class="mono muted">FAIR COPY</text>
+  <text x="40" y="453" class="mono muted">FAIRCOPY · CJK MARKDOWN FORMATTING</text>
+  <text x="1160" y="453" text-anchor="end" class="copy muted" font-size="12">Concept illustration · not a screenshot</text>
+</svg>

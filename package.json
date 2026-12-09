@@ -15,7 +15,7 @@
     "test:bundle": "node test/bundle.smoke.cjs && node --test test/interactions.test.cjs",
     "audit:deps": "npm audit --audit-level=moderate",
     "install:vault": "node scripts/install-vault.mjs",
-    "verify": "npm run audit:deps && npm run lint && npm test && npm run build && npm run test:bundle"
+    "verify": "npm run audit:deps && npm run check:readme && npm run lint && npm test && npm run build && npm run test:bundle"
   },
   "author": "SigiL",
   "license": "MIT",

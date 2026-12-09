@@ -4,13 +4,30 @@
 
 _面向中英文混排的克制型 Obsidian 排版与写作输入插件。_
 
-[English](./README.md) | **简体中文**
+[English](./README.md) | **简体中文** | [日本語](./README.ja.md)
+
+<a href="https://community.obsidian.md/plugins/qinggao"><img src="img/open-in-obsidian-button.svg" alt="在 Obsidian 中打开 Faircopy" width="150"></a>
+
+<p>
+  <img src="https://img.shields.io/github/v/release/ouatis/obsidian-qinggao?style=flat-square&label=version&color=ad3e32" alt="Latest release">
+  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&query=$.qinggao.downloads&style=flat-square&logo=obsidian&logoColor=white&label=downloads&color=d0a85c&cacheSeconds=3600" alt="Gallery downloads">
+  <img src="https://img.shields.io/github/license/ouatis/obsidian-qinggao?style=flat-square&label=license&color=2f6754" alt="MIT License">
+  <a href="https://community.obsidian.md/plugins/qinggao"><img src="https://img.shields.io/badge/Obsidian-1.5.0%2B-d0a85c?style=flat-square&logo=obsidian&logoColor=white" alt="Obsidian 1.5.0 or newer"></a>
+</p>
 
 </div>
+
+[img/cover.svg]
 
 Faircopy（清稿）负责处理中英文混排 Markdown 笔记里的日常细节——中英文间距、全角标点、标题与块级空行、列表、中文双宽表格对齐、脚注以及安静的输入助手——而不把写作界面变成布满几十个开关的控制台。
 
 界面默认跟随 Obsidian 语言自动切换英文与简体中文，支持桌面端与移动端（Obsidian 1.5.0 及以上）。
+
+## 安装
+
+在 Obsidian 社区插件市场中启用第三方插件后，打开 **设置 → 第三方插件 → 浏览** 搜索 **Faircopy** 安装，或直接 [在 Obsidian 中打开](obsidian://show-plugin?id=qinggao)。
+
+手动安装：从 [Releases 页面](https://github.com/ouatis/obsidian-qinggao/releases) 下载 `main.js`、`manifest.json` 和 `styles.css`，放入 `<vault>/.obsidian/plugins/qinggao/` 后启用。
 
 ## 特性
 
