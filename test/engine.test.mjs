@@ -21,6 +21,29 @@ test('CJK spacing and punctuation cleanup preserve inline code and links', () =>
   assert.equal(out, '中文 English 混排，语义 `code_here` 和 [[中文 笔记]] …。');
 });
 
+test('punctuation spacing never reaches the markers that open a line', () => {
+  const keep = [
+    '## 「标题」',
+    '###### （六级）',
+    '- 「引文」',
+    '* 《书名》',
+    '1. 「第一」',
+    '2) 『第二』',
+    '- [ ] 「待办」',
+    '- [x] 「已办」',
+    '> 「引文」',
+    '> > ## 「嵌套」',
+    '  - 「缩进」',
+  ];
+  for (const line of keep) assert.equal(normalizeInlineLine(line), line);
+  // The rule still applies after the marker, and runs of spaces in it still collapse.
+  assert.equal(normalizeInlineLine('## 标题 「引文」'), '## 标题「引文」');
+  assert.equal(normalizeInlineLine('##   「标题」'), '## 「标题」');
+  // Hashes without a space are not a heading, so there is nothing to protect.
+  assert.equal(normalizeInlineLine('#标签 「引文」'), '#标签「引文」');
+  assert.equal(formatBody('## 「标题」\n\n正文\n'), '## 「标题」\n\n正文\n');
+});
+
 test('formatBody handles headings, lists, fences, and trailing spaces without forcing Title Case by default', () => {
   const input = '  ##   hello world   \n* item 1\n\n* item 2\n*\n```\nkeep_underscore\n```\n';
   assert.equal(formatBody(input), '## hello world\n\n- item 1\n- item 2\n\n```\nkeep_underscore\n```\n');

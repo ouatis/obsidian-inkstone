@@ -112,11 +112,22 @@ function splitOutsideCodeAndLinks(line) {
   return parts;
 }
 
+// Markers that open a line (quote, list item, task box, heading) are structure,
+// not prose. The spacing rules must not reach them: "## 「标题」" would lose the
+// space after its hashes and stop being a heading.
+const BLOCK_PREFIX =
+  /^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[^\]\n]\][ \t]+)?)?(?:#{1,6}[ \t]+)?/;
+
 function normalizeInlineLine(line, opts = {}) {
   // Keep inline code, wikilinks, and markdown links untouched.
   const source = String(line ?? '');
   if (isThematicBreak(source)) return source;
-  const parts = splitOutsideCodeAndLinks(source);
+  const prefix = source.match(BLOCK_PREFIX)[0];
+  const indent = prefix.match(/^[ \t]*/)[0];
+  // Indentation stays as written; runs of spaces inside the markers collapse,
+  // as they always did ("##   x" -> "## x").
+  const marker = prefix.slice(indent.length).replace(/[ \t]{2,}/g, ' ');
+  const parts = splitOutsideCodeAndLinks(source.slice(prefix.length));
   const out = parts
     .map((part) => {
       if (part.protected) return part.text;
@@ -138,7 +149,7 @@ function normalizeInlineLine(line, opts = {}) {
       return segment;
     })
     .join('');
-  return out;
+  return indent + marker + out;
 }
 
 function collapseBlankLines(lines, maxBlank = 1) {
