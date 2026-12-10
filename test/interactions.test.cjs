@@ -6,7 +6,7 @@ const Module = require('node:module');
 
 const PROJECT = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(PROJECT, 'manifest.json'), 'utf8'));
-const BUNDLE = process.env.JY_BUNDLE ?? path.resolve(PROJECT, 'main.js');
+const BUNDLE = process.env.QG_BUNDLE ?? process.env.JY_BUNDLE ?? path.resolve(PROJECT, 'main.js');
 const src = fs.readFileSync(BUNDLE, 'utf8');
 
 const externals = {

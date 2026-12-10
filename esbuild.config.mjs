@@ -3,7 +3,7 @@ import process from "process";
 import { builtinModules } from "node:module";
 
 const banner = `/*
-Inkstone — CJK-aware Markdown formatting and writing input for Obsidian.
+Faircopy — CJK-aware Markdown formatting and writing input for Obsidian.
 THIS IS A GENERATED FILE. Edit src/ instead.
 */`;
 

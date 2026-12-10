@@ -10,7 +10,7 @@ Faircopy（清稿）—— Obsidian 中文 Markdown 排版与写作输入插件�
 
 ```bash
 npm run verify        # 全链：audit:deps → lint → engine 测试 → build → bundle 冒烟
-npm run install:vault # 显式将构建产物安装到本地 vault（默认探测 ~/Documents/JARDIN 或 JY_VAULT）
+npm run install:vault # 显式将构建产物安装到本地 vault（默认探测 ~/Documents/JARDIN 或 QG_VAULT）
 npm run dev           # esbuild watch
 ```
 

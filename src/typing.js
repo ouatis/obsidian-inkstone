@@ -1,4 +1,4 @@
-import { isCjk } from './engine.js';
+import { isCjk, nextFenceState } from './engine.js';
 
 export const PAIRS = { '(': ')', '[': ']', '{': '}', '《': '》', '（': '）', '「': '」', '『': '』', '“': '”', '‘': '’' };
 export const CLOSERS = new Set(Object.values(PAIRS));
@@ -29,9 +29,9 @@ export function needDigitLetterSpace(before, key, exceptions) {
 }
 
 export function insideCode(previousLines, before) {
-  let fenced = false;
-  for (const line of previousLines) if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-  if (fenced) return true;
+  let fence = null;
+  for (const line of previousLines) fence = nextFenceState(fence, line);
+  if (fence) return true;
   return ((before || '').match(/`/g) || []).length % 2 === 1;
 }
 

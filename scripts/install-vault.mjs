@@ -13,7 +13,7 @@ const defaultVault =
 	candidates.find((dir) =>
 		fs.existsSync(path.join(dir, ".obsidian", "appearance.json")),
 	) ?? candidates[0];
-const vault = process.argv[2] ?? process.env.JY_VAULT ?? defaultVault;
+const vault = process.argv[2] ?? process.env.QG_VAULT ?? process.env.JY_VAULT ?? defaultVault;
 
 const manifestPath = path.join(project, "manifest.json");
 if (!fs.existsSync(manifestPath)) {

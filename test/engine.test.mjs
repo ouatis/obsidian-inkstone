@@ -12,8 +12,9 @@ import {
   fixLazyFootnoteDefinitions,
   removeOrphanedFootnoteDefinitions,
   footnoteAfterPunctuation,
+  visualWidth,
 } from '../src/engine.js';
-import { computeTypingEdit, needDigitLetterSpace } from '../src/typing.js';
+import { computeTypingEdit, needDigitLetterSpace, insideCode } from '../src/typing.js';
 
 test('CJK spacing and punctuation cleanup preserve inline code and links', () => {
   const input = '中文English混排 ， 语 义 `code_here` 和 [[中文 笔记]] ... 。。。';
@@ -110,4 +111,38 @@ test('typing helpers handle CJK punctuation, autopair, and digit-letter exceptio
   assert.equal(needDigitLetterSpace('第3', '章', ''), false);
   assert.equal(needDigitLetterSpace('python', '3', 'n8n, python3'), false);
   assert.equal(needDigitLetterSpace('test', '1', 'n8n, python3'), true);
+});
+
+test('normalizeInlineLine protects bare URLs and inline/display math from underscore rewrites', () => {
+  assert.equal(
+    normalizeInlineLine('参考 https://example.com/a_b_c 和 $a_1 + b_2$ 以及 $$x_1 + y_2$$ 与 _斜体_。'),
+    '参考 https://example.com/a_b_c 和 $a_1 + b_2$ 以及 $$x_1 + y_2$$ 与 *斜体*。',
+  );
+  assert.equal(
+    normalizeInlineLine('价格 $5 and $10 与 __粗体__'),
+    '价格 $5 and $10 与 **粗体**',
+  );
+});
+
+test('visualWidth and formatTables count CJK fullwidth punctuation as double width', () => {
+  assert.equal(visualWidth('「中文」，'), 10);
+  const input = '| 名称 | 备注 |\n| --- | --- |\n| 「中文」， | ok |';
+  assert.equal(
+    formatTables(input),
+    '| 名称       | 备注 |\n| ---------- | ---- |\n| 「中文」， | ok   |',
+  );
+});
+
+test('formatFootnotes preserves multi-line definitions and keeps unnumbered orphans after numbered ones', () => {
+  const input = '正文[^a]。\n\n[^orphan]: 孤立条目\n[^a]: 第一行\n    第二行\n\n    第三段\n';
+  assert.equal(
+    formatFootnotes(input),
+    '正文[^1]。\n\n[^1]: 第一行\n    第二行\n\n    第三段\n[^orphan]: 孤立条目\n',
+  );
+});
+
+test('insideCode matches opening fence character and length', () => {
+  assert.equal(insideCode(['```md', '~~~', 'still inside'], ''), true);
+  assert.equal(insideCode(['````md', '```', 'still inside'], ''), true);
+  assert.equal(insideCode(['```md', '~~~', '```'], ''), false);
 });

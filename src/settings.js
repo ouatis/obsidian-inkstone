@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS = {
   ignoredPaths: [],
 };
 
-export class InkstoneSettingTab extends PluginSettingTab {
+export class FaircopySettingTab extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -24,9 +24,9 @@ export class InkstoneSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     const s = t();
     containerEl.empty();
-    containerEl.addClass('inkstone-settings');
+    containerEl.addClass('faircopy-settings');
     containerEl.createEl('p', {
-      cls: 'inkstone-setting-note',
+      cls: 'faircopy-setting-note',
       text: s.settingsIntro,
     });
 

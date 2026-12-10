@@ -11,7 +11,7 @@ import {
 import { keymap, EditorView } from '@codemirror/view';
 import { EditorState, Prec } from '@codemirror/state';
 import * as F from './engine.js';
-import { DEFAULT_SETTINGS, InkstoneSettingTab } from './settings.js';
+import { DEFAULT_SETTINGS, FaircopySettingTab } from './settings.js';
 import { t } from './strings.js';
 import { PAIRS, needDigitLetterSpace, insideCode, computeTypingEdit } from './typing.js';
 
@@ -37,11 +37,11 @@ function cellStart(line, pipeIndex) {
   return offset === -1 ? pipeIndex + 1 : pipeIndex + 1 + offset;
 }
 
-export default class InkstonePlugin extends Plugin {
+export default class FaircopyPlugin extends Plugin {
   async onload() {
     await this.loadSettings();
     const s = t();
-    this.addSettingTab(new InkstoneSettingTab(this.app, this));
+    this.addSettingTab(new FaircopySettingTab(this.app, this));
     this.addRibbonIcon('type', s.ribbonFormat, () => this.runFormat());
 
     this.addCommand({
@@ -561,9 +561,10 @@ export default class InkstonePlugin extends Plugin {
   }
 
   inFencedBody(editor, lineNo) {
-    let open = false;
-    for (let i = 0; i < lineNo; i += 1) if (/^\s*(```|~~~)/.test(editor.getLine(i))) open = !open;
-    return open && !/^\s*(```|~~~)/.test(editor.getLine(lineNo) ?? '');
+    let fence = null;
+    for (let i = 0; i < lineNo; i += 1) fence = F.nextFenceState(fence, editor.getLine(i));
+    if (!fence) return false;
+    return F.nextFenceState(fence, editor.getLine(lineNo) ?? '') !== null;
   }
 
   inlineCodeSpan(line, ch) {

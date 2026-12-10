@@ -1,9 +1,27 @@
-// Pure text engine for Inkstone. No Obsidian imports here so it can be
+// Pure text engine for Faircopy. No Obsidian imports here so it can be
 // unit-tested with plain Node.
 
 const CJK = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uAC00-\uD7AF]/;
+const FULLWIDTH_CHAR =
+  /[\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uAC00-\uD7AF\uFF01-\uFF60\uFFE0-\uFFE6]/;
 const ASCII_WORD = /[A-Za-z0-9]/;
 const FENCE = /^\s*(```|~~~)/;
+
+function nextFenceState(current, line) {
+  const m = String(line ?? '').match(/^\s*(`{3,}|~{3,})(.*)$/);
+  if (!m) return current;
+  const char = m[1][0];
+  const len = m[1].length;
+  const rest = m[2];
+  if (!current) {
+    if (char === '`' && rest.includes('`')) return null;
+    return { char, len };
+  }
+  if (char === current.char && len >= current.len && /^\s*$/.test(rest)) {
+    return null;
+  }
+  return current;
+}
 
 // Fullwidth / CJK punctuation that should not be surrounded by spaces.
 const CJK_PUNCT = '，。！？；：、（）【】《》「」『』“”‘’…—～·〈〉〔〕［］｛｝';
@@ -102,10 +120,20 @@ function normalizeCjk(text, preserveLead = true, opts = {}) {
 
 function splitOutsideCodeAndLinks(line) {
   const parts = [];
-  const token = /(`+[^`]*`+|\[\[[^\]]+\]\]|\[[^\]]*\]\([^)]*\))/g;
+  const token =
+    /(`+[^`]*`+|\[\[[^\]]+\]\]|\[[^\]]*\]\([^)]*\)|\$\$[^$\n]+\$\$|\$(?!\s)[^\s$\\](?:[^$\n]*?[^\s$\\])?\$|https?:\/\/[^\s<>\[\]"'`，。！？；：、（）【】《》「」『』“”‘’]+)/g;
   let last = 0;
   let match;
   while ((match = token.exec(line)) !== null) {
+    if (
+      match[0].startsWith('$') &&
+      !match[0].startsWith('$$') &&
+      match.index > 0 &&
+      line[match.index - 1] === '\\'
+    ) {
+      token.lastIndex = match.index + 1;
+      continue;
+    }
     if (match.index > last) parts.push({ text: line.slice(last, match.index), protected: false });
     parts.push({ text: match[0], protected: true });
     last = token.lastIndex;
@@ -470,7 +498,7 @@ function formatBody(body, opts = {}) {
 function visualWidth(text) {
   let width = 0;
   for (const ch of String(text ?? '')) {
-    width += CJK.test(ch) ? 2 : 1;
+    width += FULLWIDTH_CHAR.test(ch) ? 2 : 1;
   }
   return width;
 }
@@ -609,13 +637,38 @@ function extractFootnoteDefinitions(body) {
   const lines = String(body ?? '').split('\n');
   const definitions = [];
   const kept = [];
-  let inFence = false;
-  for (const line of lines) {
-    if (FENCE.test(line)) inFence = !inFence;
-    if (!inFence) {
+  let fence = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const nextFence = nextFenceState(fence, line);
+    const isFenceBoundary = nextFence !== fence;
+    fence = nextFence;
+    if (!fence && !isFenceBoundary) {
       const match = line.match(/^\[\^([^\]\s]+)\]:\s*(.*)$/);
       if (match) {
-        definitions.push({ id: match[1], text: match[2] });
+        let text = match[2];
+        let j = i + 1;
+        while (j < lines.length) {
+          if (/^(?: {2,}|\t)/.test(lines[j])) {
+            text += `\n${lines[j]}`;
+            j += 1;
+          } else if (lines[j].trim() === '') {
+            let k = j + 1;
+            while (k < lines.length && lines[k].trim() === '') k += 1;
+            if (k < lines.length && /^(?: {2,}|\t)/.test(lines[k])) {
+              while (j < k) {
+                text += `\n${lines[j]}`;
+                j += 1;
+              }
+            } else {
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+        definitions.push({ id: match[1], text });
+        i = j - 1;
         continue;
       }
     }
@@ -654,15 +707,13 @@ function formatFootnotes(body, opts = {}) {
   if (mapping.size > 0) text = replaceFootnoteRefs(text, mapping);
 
   const rendered = extracted.definitions
-    .map((definition) => {
+    .map((definition, index) => {
       const id = mapping.get(definition.id) ?? definition.id;
-      return `[^${id}]: ${definition.text}`.trimEnd();
+      const numeric = /^\d+$/.test(id) ? Number(id) : Number.POSITIVE_INFINITY;
+      return { text: `[^${id}]: ${definition.text}`.trimEnd(), numeric, index };
     })
-    .sort((a, b) => {
-      const ai = Number(a.match(/^\[\^(\d+)\]/)?.[1] ?? 0);
-      const bi = Number(b.match(/^\[\^(\d+)\]/)?.[1] ?? 0);
-      return ai - bi;
-    });
+    .sort((a, b) => (a.numeric - b.numeric) || (a.index - b.index))
+    .map((item) => item.text);
 
   text = text.replace(/\n+$/g, '');
   return `${text}\n\n${rendered.join('\n')}\n`;
@@ -809,6 +860,7 @@ function footnoteAfterPunctuation(body) {
 }
 
 export {
+  nextFenceState,
   splitFrontmatter,
   joinFrontmatter,
   normalizeCjk,
